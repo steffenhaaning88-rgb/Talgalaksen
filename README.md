@@ -11,7 +11,7 @@ Spil på https://steffenhaaning88-rgb.github.io/talgalaksen/
 | **Træningssimulatoren** (`sim/`) | Skyd asteroider ved at regne, og vælg selv emne og sværhed. | Klar |
 | **Galakse-Eventyret** (`eventyr/`) | Flyv mellem 10 planeter og land på dem. Kæmp mod Nul-Legionen, knæk kodedøre, besejr bosser og vind Tal-Krystallerne og nye robot-makkere. | Klar |
 | **Galakseforsvaret** (`forsvar/`) | FPS: forsvar Kraftkernen i 8 bølger. Ammunition, nye våben og barrikader laves i Fabrikatoren ved at regne. | Klar |
-| **Kolonien** (`koloni/`) | Byg en forskningsbase på en ny planet med matematik, natur/teknologi og fysik/kemi. | Planlagt |
+| **Kolonien** (`koloni/`) | Byg den første forskningsbase på Nova Terra. Matematikken er en del af byggeriet (ingen quizzer), og hver del har et "Hvorfor?"-kort med natur/teknologi og fysik/kemi. | Kapitel 1 klar |
 
 ## Fælles for alle spil
 
@@ -47,6 +47,6 @@ shared/input.js           tastatur, mus og touch-joystick
 sim/                      Træningssimulatoren
 eventyr/                  Galakse-Eventyret (space.js, planet.js, battle.js, world.js, data.js)
 forsvar/                  Galakseforsvaret (arena.js, data.js, main.js)
-koloni/                   Kolonien (kommer)
+koloni/                   Kolonien (missions.js = opgaver og fagtekster, world.js = 3D-basen)
 tests/                    automatiske tests
 ```

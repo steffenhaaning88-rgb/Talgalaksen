@@ -71,7 +71,7 @@ export const PLANETS = [
 export const GAMES = [
   { id: 'eventyr', name: 'Galakse-Eventyret', desc: 'Flyv dit eget rumskib mellem planeterne, land og udforsk dem, og vind Tal-Krystallerne tilbage.', status: 'klar' },
   { id: 'forsvar', name: 'Galakseforsvaret', desc: 'Forsvar basen mod Nul-Legionen. Regn i Fabrikatoren for at lave ammunition, våben og barrikader.', status: 'klar' },
-  { id: 'koloni', name: 'Kolonien', desc: 'Byg den første forskningsbase på en ny planet med matematik, natur/teknologi og fysik/kemi.', status: 'senere' },
+  { id: 'koloni', name: 'Kolonien', desc: 'Byg den første forskningsbase på en ny planet med matematik, natur/teknologi og fysik/kemi.', status: 'klar' },
 ];
 
 /** Colours won in Dagens Udfordring (days in a row). They change the kadet's trim and ship colour. */

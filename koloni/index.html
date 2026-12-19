@@ -1,8 +1,40 @@
 <!doctype html>
-<html lang="da"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Tal-Galaksen</title><link rel="stylesheet" href="../shared/ui/galaxy.css" /></head>
-<body style="display:grid;place-items:center;min-height:100vh;padding:20px">
-<div class="holo" style="padding:26px;max-width:480px;text-align:center"><div class="title" id="t"></div><p id="d"></p>
-<p style="color:var(--muted)">Under bygning. Prøv Træningssimulatoren imens!</p><a class="btn primary" href="../" style="text-decoration:none">Tilbage</a></div>
-<script type="module">import { GAMES } from '../shared/theme.js'; const g = GAMES.find((x) => x.id === 'koloni'); document.getElementById('t').textContent = g.name; document.getElementById('d').textContent = g.desc;</script>
-</body></html>
+<html lang="da">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Kolonien · Tal-Galaksen</title>
+  <link rel="stylesheet" href="../shared/ui/galaxy.css" />
+  <style>
+    .side { position: fixed; top: 10px; left: 10px; width: min(300px, calc(100vw - 20px)); z-index: 10; padding: 12px; max-height: calc(100vh - 20px); overflow: auto; }
+    .side h1 { font-size: 1.15rem; margin: 0; color: var(--gold); } .side p { color: var(--muted); font-size: .85rem; margin: 4px 0 10px; }
+    .mis { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; margin-bottom: 6px; border-radius: 12px; border: 1px solid var(--line); background: #0b1428; text-align: left; }
+    .mis .ic { font-size: 1.4rem; } .mis small { display: block; color: var(--muted); }
+    .mis.done { border-color: rgba(77, 255, 154, .55); } .mis.next { border-color: var(--gold); box-shadow: 0 0 12px rgba(255, 207, 74, .3); } .mis:disabled { opacity: .45; }
+    .res { position: fixed; top: 10px; right: 10px; z-index: 10; padding: 10px 14px; display: flex; gap: 14px; flex-wrap: wrap; font-weight: 700; }
+    .res span.off { color: var(--muted); } .res span.on { color: var(--good); }
+    .card { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(640px, calc(100vw - 20px)); max-height: calc(100vh - 20px); overflow: auto; z-index: 25; padding: 18px; }
+    .card.top { top: 10px; transform: translateX(-50%); max-height: calc(100vh - 360px); min-height: 150px; }
+    .card h2 { margin: 0 0 6px; color: var(--gold); } .card p { line-height: 1.5; }
+    .grid { display: grid; gap: 2px; margin: 10px auto; width: fit-content; background: #050b18; padding: 6px; border-radius: 10px; border: 1px solid var(--line); touch-action: none; user-select: none; }
+    .grid div { width: 26px; height: 26px; background: #1a2846; border-radius: 3px; }
+    .grid div.on { background: #6b7280; box-shadow: inset 0 0 0 2px #ffcf4a; }
+    .ctrl { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; align-items: center; }
+    .ctrl .stepper { display: flex; align-items: center; gap: 6px; } .ctrl .stepper b { min-width: 2ch; text-align: center; font-size: 1.3rem; }
+    .choices { display: grid; gap: 8px; margin-top: 10px; } .choices button { text-align: left; padding: 10px 12px; }
+    .choices button.right { border-color: var(--good); background: #134a30; } .choices button.wrong { border-color: var(--bad); background: #4a1320; }
+    svg text { font-family: var(--font); }
+    .help { position: fixed; right: 12px; bottom: 12px; color: var(--muted); font-size: .8rem; z-index: 5; }
+    .why { border-left: 4px solid var(--kraft); padding-left: 12px; }
+    @media (max-width: 700px) { .side { top: auto; bottom: 0; left: 0; width: 100%; max-height: 40vh; border-radius: 16px 16px 0 0; } .res { top: 6px; right: 6px; left: 6px; justify-content: center; } .grid div { width: 20px; height: 20px; } }
+  </style>
+</head>
+<body>
+  <canvas class="scene" id="c"></canvas>
+  <div class="side holo" id="side"></div>
+  <div class="res holo" id="res"></div>
+  <div class="help">Træk for at dreje · hjulet zoomer</div>
+  <div class="card holo hidden" id="card"></div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
