@@ -33,3 +33,13 @@
 #tFire { right: 24px; bottom: 110px; width: 84px; height: 84px; } #tJump { right: 120px; bottom: 40px; } #tWpn { right: 24px; bottom: 210px; }
 #tFab { right: 110px; bottom: 140px; } #tBuild { right: 190px; bottom: 90px; } #tStart { left: 50%; top: 40%; transform: translateX(-50%); }
 @media (max-width: 700px) { .bl { width: 150px; } .tc { top: 64px; width: 70vw; } }
+
+body.fab-open #touch, body.fab-open #joy { display: none !important; }
+@media (max-height: 520px) {
+  .fab { top: 4px; max-height: 186px; min-height: 0; padding: 6px 10px; } .fab .btn { padding: .3em .7em; } body.fab-open .msg { display: none; }
+  .fab h2 { font-size: 1rem; } .fab .diff .lbl:last-child { display: none; }
+  .fab .items { display: flex; overflow-x: auto; gap: 6px; margin-top: 6px; } .fab .it { min-width: 150px; padding: 5px 8px; font-size: .8rem; }
+  .bl { width: 140px; bottom: 4px; left: 4px; } .br { bottom: 4px; right: 4px; min-width: 120px; } .tl { font-size: .8rem; }
+  .tc { width: 34vw; } .tr { font-size: 1rem; }
+  #tFire { bottom: 80px; width: 70px; height: 70px; } #tWpn { bottom: 160px; } #tJump { right: 104px; bottom: 20px; } #tFab { right: 104px; bottom: 100px; } #tBuild { right: 180px; bottom: 60px; }
+}

@@ -21,7 +21,7 @@ export function createInput(canvas, { joystick = true } = {}) {
   // touch: left half = joystick, right half = look
   let stick = null, el = null, knob = null; const touchLook = new Map();
   if (isTouch && joystick) {
-    el = document.createElement('div');
+    el = document.createElement('div'); el.id = 'joy';
     el.style.cssText = 'position:fixed;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(120,200,255,.45);background:rgba(10,20,40,.35);z-index:15;touch-action:none';
     knob = document.createElement('div');
     knob.style.cssText = 'position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(95,212,255,.6)';

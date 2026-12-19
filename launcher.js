@@ -38,9 +38,8 @@ const $k = document.getElementById('kadet'), $g = document.getElementById('games
 let kadet = loadKadet();
 
 function renderGames() {
-  const live = { sim: true };
   const list = [{ id: 'sim', name: 'Træningssimulatoren', desc: 'Skyd asteroider ved at regne. Her kan du prøve alle emner fra 2. til 7. klasse.', status: 'klar' }, ...GAMES];
-  $g.innerHTML = list.map((g) => `<a class="game holo" href="./${g.id}/" ${!live[g.id] && !kadet ? '' : ''}>
+  $g.innerHTML = list.map((g) => `<a class="game holo" href="./${g.id}/">
     <span class="chip" style="align-self:flex-start;color:${g.status === 'klar' ? 'var(--good)' : 'var(--muted)'}">${g.status === 'klar' ? 'Klar' : g.status === 'snart' ? 'Under bygning' : 'Kommer senere'}</span>
     <h3>${g.name}</h3><p>${g.desc}</p></a>`).join('');
 }

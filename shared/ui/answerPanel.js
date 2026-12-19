@@ -111,7 +111,7 @@ export function createAnswerPanel({ mode = 'choose', parent = document.body, aut
   function finish(result) {
     if (!state || state.finished) return;
     state.finished = true; const resolve = state.resolve; state = null;
-    el.classList.add('closed');
+    el.classList.add('closed'); document.body.classList.remove('panel-open');
     resolve(result);
   }
   function onKey(e) {
@@ -132,7 +132,7 @@ export function createAnswerPanel({ mode = 'choose', parent = document.body, aut
         const m = opts.mode || mode;
         state = { problem, mode: m, typed: '', resolve, t0: performance.now(), usedHint: false, done: false,
           choices: m === 'choose' ? makeChoices(problem) : null };
-        render(); el.classList.remove('closed');
+        render(); el.classList.remove('closed'); document.body.classList.add('panel-open');
         if (window.__testMode) window.__lastProblem = problem;
       });
     },

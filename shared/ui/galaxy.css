@@ -67,3 +67,15 @@ select, input[type=text] { font: inherit; color: var(--text); background: #0b142
 .toast { padding: 10px 18px; font-weight: 800; animation: toastIn 0.3s ease-out, toastOut 0.4s ease-in 2.6s forwards; }
 @keyframes toastIn { from { transform: translateY(-20px); opacity: 0; } }
 @keyframes toastOut { to { transform: translateY(-20px); opacity: 0; } }
+
+/* short screens (phones held sideways): compact answer panel */
+@media (max-height: 520px) {
+  .ap { padding: 8px 10px; bottom: 4px; }
+  .ap-q { margin: 2px 0 6px; font-size: 1.2rem; } .ap-q.long { font-size: .95rem; }
+  .ap-display { min-height: 38px; font-size: 1.3rem; margin-bottom: 6px; }
+  .ap-keys { gap: 5px; } .ap-keys button { padding: 6px 0; font-size: 1.05rem; }
+  .ap-choices button { padding: 9px 6px; font-size: 1.1rem; }
+  .ap-hintbtn { margin-top: 5px !important; padding: .25em .8em !important; }
+  .ap-top { margin-bottom: 2px; }
+}
+body.panel-open #joy, .in-battle #joy { display: none !important; }

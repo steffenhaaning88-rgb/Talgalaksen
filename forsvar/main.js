@@ -165,7 +165,7 @@ function useMedpak() { if (R.inv.medpak > 0 && P.hp < P.maxHp) { R.inv.medpak--;
 let fab = { diff: kadet.difficulty || 'medium', project: null, pending: null, streak: 0 };
 function toggleFab() {
   if (!R || R.state === 'won' || R.state === 'lost') return;
-  fabOpen = !fabOpen; firing = false;
+  fabOpen = !fabOpen; firing = false; document.body.classList.toggle('fab-open', fabOpen);
   if (fabOpen) { document.exitPointerLock?.(); $('fab').classList.remove('hidden'); drawFab(); fabLoop(); timeScale = R.state === 'wave' ? S.slow : 1; input.enabled = false; }
   else { $('fab').classList.add('hidden'); panel.cancel(); timeScale = 1; input.enabled = true; lockPointer(); }
 }
@@ -350,7 +350,7 @@ function hud() {
 // ---------------------------------------------------------------- menu
 function showScreen(html) { $('menu').innerHTML = html; $('menu').classList.remove('hidden'); }
 function menu() {
-  if (A) { A.scene.remove(camera); A = null; } R = null; placing = null; fabOpen = false; $('fab').classList.add('hidden'); panel.cancel();
+  if (A) { A.scene.remove(camera); A = null; } R = null; placing = null; fabOpen = false; document.body.classList.remove('fab-open'); $('fab').classList.add('hidden'); panel.cancel();
   $('hud').classList.add('hidden'); $('cross').style.display = 'none'; $('touch').classList.add('hidden'); input.showStick(false);
   showScreen(`<div class="box holo"><div class="title" style="font-size:2rem">Galakseforsvaret</div>
     <p>Nul-Legionen angriber Kraftkernerne! Forsvar basen med din blaster. Al ammunition, nye våben og barrikader laves i <b>Fabrikatoren</b>, og den kører på energi fra dine regnestykker.</p>
