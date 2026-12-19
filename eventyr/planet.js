@@ -160,8 +160,8 @@ export function createPlanet(ctx) {
       if (res === 'win') {
         fxs.push(makeBurst(W.scene, M.root.position.clone().add(new THREE.Vector3(0, 1, 0)), d.color, 40)); sfx('boom');
         W.scene.remove(M.root);
-        G.credits += d.credits; G.kills++; const lv = ctx.gainXp(d.xp);
-        toast(`+${d.xp} XP · +${d.credits} credits${lv ? ` · ⭐ Level ${G.level}!` : ''}`, 'var(--gold)');
+        const cr = ctx.gainCredits(d.credits); G.kills++; const lv = ctx.gainXp(d.xp);
+        toast(`+${d.xp} XP · +${cr} credits${lv ? ` · ⭐ Level ${G.level}!` : ''}`, 'var(--gold)');
         if (isBoss) { boss = null; await bossWon(); }
         else { foes.splice(foes.indexOf(f), 1); respawnTimers.push(35); questProgress('kill'); }
       } else if (res === 'lose') {

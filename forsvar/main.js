@@ -1,3 +1,4 @@
+import { registerPWA } from '../shared/pwa.js';
 // Galakseforsvaret: a first-person defence game. Defend the Kraftkerne against
 // waves of the Nul-Legion. Ammo, new weapons and barricades are made in the
 // Fabrikator by solving math problems.
@@ -388,3 +389,5 @@ renderer.setAnimationLoop(() => {
 });
 menu();
 window.__fs = { get R() { return R; }, S, P, kadet, startRun, startWave, toggleFab, get enemies() { return enemies; } };
+
+registerPWA('../');

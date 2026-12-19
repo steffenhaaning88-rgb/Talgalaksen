@@ -1,5 +1,6 @@
 // Game data for Galakse-Eventyret: enemies, bosses, gear, story.
-import { PLANETS, CLASSES } from '../shared/theme.js';
+import { PLANETS, CLASSES, ROBOTS } from '../shared/theme.js';
+import { bondLevel } from '../shared/profile.js';
 
 // [name, shape, colour, body colour] for the three enemy types on each planet, then the boss.
 const ROSTER = {
@@ -79,10 +80,19 @@ export const MEDKIT_PRICE = 15;
 
 export const xpNeed = (level) => Math.round(40 * level ** 1.5);
 
-export function heroStats(G, cls) {
-  const c = CLASSES[cls] || CLASSES.stjerneridder, L = G.level - 1;
+/** The robot companion's bonus: { kind, level, text }. Each bond level adds a little. */
+export function robotBonus(kadet) {
+  const r = ROBOTS.find((x) => x.id === kadet?.robot), lv = r ? bondLevel(kadet.robotBond?.[r.id] || 0) : 0;
+  const per = { atk: 2, hp: 8, def: 1, gold: 6, xp: 6 }[r?.bonus] || 0;
+  const text = { atk: `+${per * lv} angreb`, hp: `+${per * lv} HP`, def: `+${per * lv} forsvar`, gold: `+${per * lv} % credits`, xp: `+${per * lv} % XP` }[r?.bonus] || '';
+  return { kind: r?.bonus, level: lv, amount: per * lv, text };
+}
+
+export function heroStats(G, cls, kadet = null) {
+  const c = CLASSES[cls] || CLASSES.stjerneridder, L = G.level - 1, rb = robotBonus(kadet);
+  const add = (k) => (rb.kind === k ? rb.amount : 0);
   return {
-    maxHp: 60 + c.bonusHp + L * 16 + AHP[G.armor], atk: 14 + c.bonusAtk + L * 5 + WATK[G.weapon], def: ADEF[G.armor] + Math.floor(L * 0.8),
+    maxHp: 60 + c.bonusHp + L * 16 + AHP[G.armor] + add('hp'), atk: 14 + c.bonusAtk + L * 5 + WATK[G.weapon] + add('atk'), def: ADEF[G.armor] + Math.floor(L * 0.8) + add('def'),
     weapon: WNAMES[cls][G.weapon], armor: ANAMES[G.armor],
   };
 }

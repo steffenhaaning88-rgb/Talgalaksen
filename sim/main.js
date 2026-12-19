@@ -1,3 +1,4 @@
+import { registerPWA } from '../shared/pwa.js';
 // Træningssimulatoren: a small game that uses the whole shared core
 // (math engine, kadet profile, answer panel, sounds and 3D models).
 import * as THREE from 'three';
@@ -140,3 +141,5 @@ $('bStats').onclick = () => {
 
 hud();
 $('go').onclick = () => { $('start').remove(); paused = false; sfx('beep'); loop(); };
+
+registerPWA('../');

@@ -1,3 +1,4 @@
+import { registerPWA } from '../shared/pwa.js';
 // Kolonien: build the first research base on Nova Terra. The math is part of
 // the building; each finished part has a "Hvorfor?" card with science.
 import { buildColony, SLOTS } from './world.js';
@@ -173,3 +174,5 @@ if (!Object.keys(K.done).length) {
 }
 window.__kol = { K, MISSIONS, openMission, world };
 void SLOTS;
+
+registerPWA('../');

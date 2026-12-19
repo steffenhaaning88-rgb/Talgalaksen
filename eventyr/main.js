@@ -1,8 +1,9 @@
+import { registerPWA } from '../shared/pwa.js';
 // Galakse-Eventyret: ties space mode, planet mode, battles, shop, story and saving together.
 import * as THREE from 'three';
 import { createSpace } from './space.js';
 import { createPlanet } from './planet.js';
-import { newEventyr, heroStats, xpNeed, weapons, armors, MEDKIT_PRICE, STORY_LINES, planetById } from './data.js';
+import { newEventyr, heroStats, robotBonus, xpNeed, weapons, armors, MEDKIT_PRICE, STORY_LINES, planetById } from './data.js';
 import { loadKadet, newKadet, saveKadet, unlockRobot, bondLevel } from '../shared/profile.js';
 import { CLASSES, ROBOTS, PLANETS, STORY, rankFor } from '../shared/theme.js';
 import { topicsFor, topicName } from '../shared/math/index.js';
@@ -16,9 +17,9 @@ const kadet = loadKadet() || (() => { const k = newKadet({ name: 'Kadet' }); sav
 const G = Object.assign(newEventyr(), kadet.games.eventyr || {});
 kadet.games.eventyr = G;
 const save = () => { kadet.games.eventyr = G; saveKadet(kadet); };
-const stats = () => heroStats(G, kadet.cls);
+const stats = () => heroStats(G, kadet.cls, kadet);
 if (G.hp == null || G.hp > stats().maxHp) G.hp = stats().maxHp;
-function gainXp(n) { G.xp += n; let up = false; while (G.xp >= xpNeed(G.level)) { G.xp -= xpNeed(G.level); G.level++; up = true; } if (up) { G.hp = stats().maxHp; sfx('rankup'); } return up; }
+function gainXp(n) { const rb = robotBonus(kadet); if (rb.kind === 'xp') n = Math.round(n * (1 + rb.amount / 100)); G.xp += n; let up = false; while (G.xp >= xpNeed(G.level)) { G.xp -= xpNeed(G.level); G.level++; up = true; } if (up) { G.hp = stats().maxHp; sfx('rankup'); } return up; }
 
 // ---------- renderer ----------
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
@@ -91,7 +92,8 @@ function openBook(tab = 'gear') {
   if (tab === 'gear') body = `<div class="grid2"><div class="item"><div><small>Angreb</small><b>${st.atk}</b></div></div><div class="item"><div><small>Forsvar</small><b>${st.def}</b></div></div><div class="item"><div><small>Livspoint</small><b>${st.maxHp}</b></div></div><div class="item"><div><small>Level</small><b>${G.level}</b></div></div></div>
     <div class="list" style="margin-top:10px"><div class="item"><div><small>${CLASSES[kadet.cls].weapon}</small><b>${st.weapon}</b></div></div><div class="item"><div><small>Rustning</small><b>${st.armor}</b></div></div><div class="item"><div><small>Besejrede fjender</small><b>${G.kills}</b></div></div></div>`;
   if (tab === 'robots') body = `<p style="color:var(--muted);margin-top:0">Din robot-makker følger dig og får bånd-point for hvert rigtigt svar. Du vinder en ny robot for hver boss.</p><div class="list">${ROBOTS.map((r) => { const own = kadet.robots.includes(r.id), lv = bondLevel(kadet.robotBond[r.id] || 0);
-    return `<div class="item ${own ? 'own' : 'locked'}"><div><b>${own ? r.name : '???'}</b><small>${own ? `${r.desc} · Bånd-level ${lv}` : `Vindes på ${planetById(r.planet)?.name || '?'}`}</small></div>${own ? (kadet.robot === r.id ? '<span class="chip" style="color:var(--good)">Med dig</span>' : `<button class="btn" data-robot="${r.id}">Vælg</button>`) : ''}</div>`; }).join('')}</div>`;
+    const bonusTxt = { atk: 'angreb', hp: 'livspoint', def: 'forsvar', gold: 'credits', xp: 'XP' }[r.bonus];
+    return `<div class="item ${own ? 'own' : 'locked'}"><div><b>${own ? r.name : '???'}</b><small>${own ? `${r.desc} · Bånd-level ${lv} · giver ekstra ${bonusTxt}${kadet.robot === r.id && robotBonus(kadet).amount ? ` (${robotBonus(kadet).text})` : ''}` : `Vindes på ${planetById(r.planet)?.name || '?'}`}</small></div>${own ? (kadet.robot === r.id ? '<span class="chip" style="color:var(--good)">Med dig</span>' : `<button class="btn" data-robot="${r.id}">Vælg</button>`) : ''}</div>`; }).join('')}</div>`;
   if (tab === 'map') body = `<div class="list">${PLANETS.map((p) => `<div class="item ${G.unlocked.includes(p.id) ? (G.crystals.includes(p.id) ? 'own' : '') : 'locked'}"><div><b>${p.num}. ${p.name} ${G.crystals.includes(p.id) ? '💎' : G.unlocked.includes(p.id) ? '' : '🔒'}</b><small>${p.sub} · Boss: ${G.unlocked.includes(p.id) ? p.boss : '???'}</small></div></div>`).join('')}</div>`;
   if (tab === 'stats') body = `<table style="width:100%">${topicsFor(kadet.grade).map(({ id, name }) => { const c = kadet.mathStats.categories[id] || { correct: 0, wrong: 0 }, n = c.correct + c.wrong; return `<tr><td>${name}</td><td style="text-align:right">${n ? Math.round((c.correct / n) * 100) + ' %' : '–'}</td><td style="text-align:right;color:var(--muted)">${n} opg.</td></tr>`; }).join('')}</table>
     <p style="color:var(--muted)">I alt ${kadet.correct} rigtige af ${kadet.total} · Bedste stime: ${kadet.bestStreak}</p>`;
@@ -129,7 +131,8 @@ function bossWon(def, robotDef, next) {
 }
 
 // ---------- modes ----------
-const ctx = { input, kadet, G, panel, stats, save, gainXp, dialog, openShop, bossWon, setFlash, onHud: hud, onPrompt: setPrompt, onMap: openMap };
+const gainCredits = (n) => { const rb = robotBonus(kadet); const v = rb.kind === 'gold' ? Math.round(n * (1 + rb.amount / 100)) : n; G.credits += v; return v; };
+const ctx = { input, kadet, G, panel, stats, save, gainXp, gainCredits, dialog, openShop, bossWon, setFlash, onHud: hud, onPrompt: setPrompt, onMap: openMap };
 const space = createSpace({ ...ctx, renderer, onLand: (id) => goPlanet(id) });
 const planet = createPlanet({ ...ctx, onLeave: (id) => goSpace(id) });
 let mode = null;
@@ -167,3 +170,5 @@ if (!G.introSeen) {
 } else start();
 void topicName;
 window.__ev = { G, kadet, goPlanet, goSpace, planet, space, panel };
+
+registerPWA('../');

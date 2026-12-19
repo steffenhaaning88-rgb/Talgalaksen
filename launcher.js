@@ -1,3 +1,4 @@
+import { registerPWA } from './shared/pwa.js';
 // Start page: create or pick the shared kadet, then choose a game.
 import * as THREE from 'three';
 import { makePlanet, makeStarfield, makeShip, makeRobot, tickRobot } from './shared/three/models.js';
@@ -145,3 +146,5 @@ function showOverview() {
     <p style="color:var(--muted);font-size:.85rem">Alt gemmes kun i denne browser. Brug "Gem som fil" for at flytte kadetten til en anden computer.</p></div>`;
   document.getElementById('back').onclick = renderKadet;
 }
+
+registerPWA('./');

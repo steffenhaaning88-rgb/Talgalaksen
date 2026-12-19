@@ -15,6 +15,19 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 /** Show "3/4" as a stacked fraction inside text. */
 export const pretty = (s) => esc(s).replace(/(−?\d+)\/(\d+)/g, '<span class="frac"><span>$1</span><span>$2</span></span>');
 
+/** Read a problem aloud with the device's Danish voice (if it has one). */
+export function speak(text) {
+  try {
+    const sy = window.speechSynthesis; if (!sy) return false;
+    const t = String(text).replace(/<[^>]+>/g, '').replace(/(\d+)\/(\d+)/g, '$1 over $2').replace(/×|·/g, ' gange ').replace(/÷/g, ' divideret med ').replace(/(?<=[\dx)])\s*:\s*(?=[\d(−-])/g, ' divideret med ')
+      .replace(/−/g, ' minus ').replace(/\+/g, ' plus ').replace(/=/g, ' er lig med ').replace(/\?/g, ' hvad? ').replace(/√/g, 'kvadratroden af ').replace(/²/g, ' i anden').replace(/³/g, ' i tredje').replace(/%/g, ' procent').replace(/°C/g, ' grader');
+    sy.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'da-DK'; u.rate = 0.9;
+    const v = sy.getVoices().find((x) => x.lang?.toLowerCase().startsWith('da')); if (v) u.voice = v;
+    sy.speak(u); return true;
+  } catch { return false; }
+}
+const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
 const PRAISE = ['Rigtigt!', 'Flot!', 'Præcis!', 'Tal-Kraften er stærk!', 'Super!', 'Pletskud!', 'Sådan!'];
 
 export function createAnswerPanel({ mode = 'choose', parent = document.body, autoCloseMs = 850, showHintButton = true } = {}) {
@@ -27,7 +40,7 @@ export function createAnswerPanel({ mode = 'choose', parent = document.body, aut
     const p = state.problem;
     const long = p.question.length > 34;
     el.innerHTML = `
-      <div class="ap-top"><span class="chip">${esc(p.category)}</span><span class="chip">${p.grade}. kl.</span></div>
+      <div class="ap-top"><span class="chip">${esc(p.category)}</span><span style="display:flex;gap:6px;align-items:center">${canSpeak ? '<button class="chip ap-say" title="Læs op" style="cursor:pointer;background:none">🔊</button>' : ''}<span class="chip">${p.grade}. kl.</span></span></div>
       <div class="ap-q ${long ? 'long' : ''}">${pretty(p.question)}</div>
       ${state.mode === 'type' ? `<div class="ap-display" aria-live="polite"></div>
         <div class="ap-keys">
@@ -39,6 +52,7 @@ export function createAnswerPanel({ mode = 'choose', parent = document.body, aut
     el.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(b.dataset.k); }));
     el.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => choose(+b.dataset.c)));
     el.querySelector('.ap-hintbtn')?.addEventListener('click', showHint);
+    el.querySelector('.ap-say')?.addEventListener('click', () => speak(p.question));
   }
   function keyBtn(k, p) {
     if (k === ' ') return '<span></span>';
