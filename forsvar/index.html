@@ -1,8 +1,29 @@
 <!doctype html>
-<html lang="da"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Tal-Galaksen</title><link rel="stylesheet" href="../shared/ui/galaxy.css" /></head>
-<body style="display:grid;place-items:center;min-height:100vh;padding:20px">
-<div class="holo" style="padding:26px;max-width:480px;text-align:center"><div class="title" id="t"></div><p id="d"></p>
-<p style="color:var(--muted)">Under bygning. Prøv Træningssimulatoren imens!</p><a class="btn primary" href="../" style="text-decoration:none">Tilbage</a></div>
-<script type="module">import { GAMES } from '../shared/theme.js'; const g = GAMES.find((x) => x.id === 'forsvar'); document.getElementById('t').textContent = g.name; document.getElementById('d').textContent = g.desc;</script>
-</body></html>
+<html lang="da">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Galakseforsvaret · Tal-Galaksen</title>
+  <link rel="stylesheet" href="../shared/ui/galaxy.css" />
+  <link rel="stylesheet" href="./forsvar.css" />
+</head>
+<body>
+  <canvas class="scene" id="c"></canvas>
+  <div id="hurt"></div>
+  <div id="cross"></div>
+  <div id="hud" class="hidden">
+    <div class="tl holo" id="hWave"></div>
+    <div class="tc holo"><div class="lbl">KRAFTKERNEN</div><div class="bar core"><i id="hCore"></i></div><div class="lbl" id="hBoss"></div></div>
+    <div class="tr holo" id="hEnergy"></div>
+    <div class="bl holo"><div class="lbl">❤️ <span id="hHpN"></span></div><div class="bar hp"><i id="hHp"></i></div><div class="lbl" id="hInv"></div></div>
+    <div class="br holo" id="hWpn"></div>
+    <div class="msg" id="hMsg"></div>
+  </div>
+  <div id="touch" class="hidden">
+    <button id="tFire">🔫</button><button id="tJump">⤴</button><button id="tWpn">🔁</button><button id="tFab">⚡</button><button id="tBuild">🧱</button><button id="tStart">▶</button>
+  </div>
+  <div class="screen" id="menu"></div>
+  <div class="fab hidden" id="fab"></div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -128,7 +128,7 @@ function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = 
 // --------------------------------------------------------------------------- prop makers
 const G = () => new THREE.Group();
 const add = (g, m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
-const PROP = {
+export const PROP = {
   desert(def, s, rng) {
     if (rng() < 0.4) { const g = G(); const h = 3 + rng() * 4; add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, h, 7), std(0x7f9a4a)), 0, h / 2, 0); if (rng() < 0.7) { const arm = add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 1.8, 6), std(0x7f9a4a)), 0.7, h * 0.6, 0); arm.rotation.z = -0.4; } return { mesh: g, block: 0.9 }; }
     if (rng() < 0.15) { const g = G(); const hull = add(g, new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.2, 8, 7), std(0x8a8f99, { metalness: 0.5 })), 0, 1, 0); hull.rotation.z = 1.3; add(g, new THREE.Mesh(new THREE.BoxGeometry(5, 0.3, 2), std(0x7a7f88)), 1, 0.3, 2).rotation.y = 0.4; return { mesh: g, block: 4 }; }

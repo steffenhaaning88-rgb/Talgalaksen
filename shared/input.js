@@ -14,7 +14,7 @@ export function createInput(canvas, { joystick = true } = {}) {
 
   // mouse drag to look (right or left button on the canvas)
   let drag = null;
-  canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); } });
+  canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { drag = { x: e.clientX, y: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer lock is active */ } } });
   canvas.addEventListener('pointermove', (e) => { if (drag && e.pointerType === 'mouse') { state.look.dx += e.clientX - drag.x; state.look.dy += e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY }; } });
   canvas.addEventListener('pointerup', () => (drag = null));
 

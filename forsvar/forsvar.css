@@ -1,0 +1,35 @@
+#cross { position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; z-index: 5; pointer-events: none; display: none;
+  background: radial-gradient(circle, #fff 0 2px, transparent 3px), linear-gradient(#fff, #fff) center/2px 7px no-repeat; }
+#cross::before, #cross::after { content: ''; position: absolute; background: rgba(255,255,255,.85); }
+#cross::before { left: 0; right: 0; top: 10px; height: 2px; } #cross::after { top: 0; bottom: 0; left: 10px; width: 2px; }
+#cross.hit::before, #cross.hit::after { background: var(--bad); }
+#hurt { position: fixed; inset: 0; background: radial-gradient(transparent 45%, rgba(255, 30, 60, .6)); opacity: 0; pointer-events: none; z-index: 4; }
+#hud > * { position: fixed; z-index: 10; }
+#hud .holo { padding: 8px 12px; }
+.tl { top: 10px; left: 10px; } .tr { top: 10px; right: 10px; text-align: right; font-weight: 800; font-size: 1.2rem; color: var(--gold); }
+.tc { top: 10px; left: 50%; transform: translateX(-50%); width: min(360px, 50vw); text-align: center; }
+.bl { bottom: 10px; left: 10px; width: 220px; } .br { bottom: 10px; right: 10px; text-align: right; min-width: 180px; }
+.lbl { font-size: .75rem; color: var(--muted); letter-spacing: .08em; }
+.bar { height: 10px; border-radius: 99px; background: #0b1428; border: 1px solid var(--line); overflow: hidden; margin: 4px 0; }
+.bar > i { display: block; height: 100%; transition: width .2s; }
+.bar.core > i { background: linear-gradient(90deg, #5fd4ff, #b98cff); } .bar.hp > i { background: linear-gradient(90deg, #2bd47a, #8affc3); }
+.msg { left: 50%; top: 26%; transform: translateX(-50%); text-align: center; font-size: clamp(1.2rem, 4vw, 2rem); font-weight: 900; color: var(--gold); text-shadow: 0 2px 12px #000; pointer-events: none; }
+.msg small { display: block; font-size: .5em; color: var(--text); font-weight: 600; margin-top: 6px; }
+.screen { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(2, 4, 10, .72); overflow: auto; padding: 16px; }
+.screen .box { width: min(820px, 100%); padding: 20px; }
+.arenas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+.arena { padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: #0b1428; text-align: left; }
+.arena.locked { opacity: .45; } .arena b { display: block; } .arena small { color: var(--muted); }
+.fab { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); width: min(760px, calc(100vw - 20px)); max-height: calc(100vh - 380px); min-height: 160px; overflow: auto; z-index: 21; padding: 14px; }
+.fab h2 { margin: 0; color: var(--gold); font-size: 1.2rem; }
+.fab .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.fab .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; margin-top: 10px; }
+.fab .it { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #0b1428; text-align: left; font-size: .9rem; }
+.fab .it b { display: block; } .fab .it small { color: var(--muted); display: block; }
+.fab .it.bp { border-style: dashed; } .fab .it.on { border-color: var(--gold); box-shadow: 0 0 12px rgba(255,207,74,.3); }
+.fab .prog { height: 6px; background: #050b18; border-radius: 9px; overflow: hidden; margin-top: 4px; } .fab .prog i { display: block; height: 100%; background: var(--gold); }
+.diff button.on { border-color: var(--gold); color: var(--gold); }
+#touch button { position: fixed; z-index: 12; width: 62px; height: 62px; border-radius: 50%; border: 2px solid rgba(120,200,255,.5); background: rgba(10,20,40,.55); font-size: 1.5rem; touch-action: none; }
+#tFire { right: 24px; bottom: 110px; width: 84px; height: 84px; } #tJump { right: 120px; bottom: 40px; } #tWpn { right: 24px; bottom: 210px; }
+#tFab { right: 110px; bottom: 140px; } #tBuild { right: 190px; bottom: 90px; } #tStart { left: 50%; top: 40%; transform: translateX(-50%); }
+@media (max-width: 700px) { .bl { width: 150px; } .tc { top: 64px; width: 70vw; } }
