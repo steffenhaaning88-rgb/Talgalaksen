@@ -2,7 +2,7 @@ import { registerPWA } from '../shared/pwa.js';
 // Kolonien: build the first research base on Nova Terra. The math is part of
 // the building; each finished part has a "Hvorfor?" card with science.
 import { buildColony, SLOTS } from './world.js';
-import { MISSIONS } from './missions.js';
+import { CHAPTERS } from './missions.js';
 import { loadKadet, newKadet, saveKadet, kadetAnswer } from '../shared/profile.js';
 import { createAnswerPanel, toast, pretty } from '../shared/ui/answerPanel.js';
 import { sfx } from '../shared/ui/sound.js';
@@ -10,22 +10,28 @@ import { fmt, shuffle } from '../shared/math/num.js';
 
 const $ = (id) => document.getElementById(id);
 const kadet = loadKadet() || (() => { const k = newKadet({ name: 'Kadet' }); saveKadet(k); return k; })();
-const K = Object.assign({ v: 1, done: {}, pad: null }, kadet.games.koloni || {}); kadet.games.koloni = K;
+const K = Object.assign({ v: 1, done: {}, pad: null, ch: 0 }, kadet.games.koloni || {}); kadet.games.koloni = K;
+const ALL = CHAPTERS.flatMap((c) => c.missions);
+const chDone = (i) => CHAPTERS[i].missions.every((m) => K.done[m.id]);
+const chOpen = (i) => i === 0 || chDone(i - 1);
+let MISSIONS = CHAPTERS[Math.min(K.ch, CHAPTERS.length - 1)].missions;
 const save = () => { kadet.games.koloni = K; saveKadet(kadet); };
 const panel = createAnswerPanel({ mode: kadet.answerMode === 'type' ? 'type' : 'choose' });
 const world = buildColony($('c'));
 world.addCrew(kadet, kadet.cls);
-for (const m of MISSIONS) if (K.done[m.id]) world.addBuilding(m.building, m.id === 'pad' ? K.pad || {} : {});
+for (const m of ALL) if (K.done[m.id]) world.addBuilding(m.building, m.id === 'pad' ? K.pad || {} : {});
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 function side() {
+  MISSIONS = CHAPTERS[K.ch].missions;
   const next = MISSIONS.find((m) => !K.done[m.id]);
-  $('side').innerHTML = `<h1>🪐 Kolonien</h1><p>Kapitel 1: Landingen på Nova Terra · ${kadet.grade}. klasse</p>
+  $('side').innerHTML = `<h1>🪐 Kolonien</h1><div style="display:flex;align-items:center;gap:6px;margin:4px 0 8px"><button class="btn" id="chPrev" style="padding:.2em .6em" ${K.ch > 0 ? '' : 'disabled'}>◀</button><span style="flex:1;font-size:.85rem;color:var(--muted)">${CHAPTERS[K.ch].title} · ${kadet.grade}. kl.</span><button class="btn" id="chNext" style="padding:.2em .6em" ${K.ch + 1 < CHAPTERS.length && chOpen(K.ch + 1) ? '' : 'disabled'}>▶</button></div>
     ${MISSIONS.map((m) => { const d = K.done[m.id], n = m === next; return `<button class="mis ${d ? 'done' : ''} ${n ? 'next' : ''}" data-m="${m.id}" ${d || n ? '' : 'disabled'}><span class="ic">${d ? '✅' : m.icon}</span><span><b>${m.title}</b><small>${d ? 'Bygget · tryk for at øve igen' : n ? 'Næste opgave' : 'Låst'}</small></span></button>`; }).join('')}
-    <div style="display:flex;gap:8px;margin-top:8px"><a class="btn" href="../" style="text-decoration:none">🏠</a>${Object.keys(K.done).length === MISSIONS.length ? '<span class="chip" style="color:var(--good);align-self:center">Kapitel 1 klaret!</span>' : ''}</div>`;
+    <div style="display:flex;gap:8px;margin-top:8px"><a class="btn" href="../" style="text-decoration:none">🏠</a>${chDone(K.ch) ? '<span class="chip" style="color:var(--good);align-self:center">Kapitlet er klaret!</span>' : ''}</div>`;
+  $('chPrev').onclick = () => { K.ch--; save(); side(); }; $('chNext').onclick = () => { K.ch++; save(); side(); };
   $('side').querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => openMission(MISSIONS.find((m) => m.id === b.dataset.m))));
   const res = { strøm: '⚡ Strøm', vand: '💧 Vand', ilt: '🫧 Ilt', mad: '🌱 Mad' };
-  $('res').innerHTML = Object.entries(res).map(([k, label]) => { const on = MISSIONS.some((m) => m.res === k && K.done[m.id]); return `<span class="${on ? 'on' : 'off'}">${label} ${on ? '✓' : '–'}</span>`; }).join('');
+  $('res').innerHTML = Object.entries(res).map(([k, label]) => { const on = ALL.some((m) => m.res === k && K.done[m.id]); return `<span class="${on ? 'on' : 'off'}">${label} ${on ? '✓' : '–'}</span>`; }).join('');
 }
 
 let busy = false;
@@ -49,7 +55,7 @@ async function openMission(m) {
     sfx('rankup');
     await whyCard(m);
     K.done[m.id] = true; save(); side();
-    if (first && Object.keys(K.done).length === MISSIONS.length) finale();
+    if (first && chDone(K.ch)) finale(K.ch);
   } finally { busy = false; }
 }
 
@@ -140,6 +146,12 @@ function visual(v) {
   if (v.kind === 'sprouts') return svg(320, 80, [1, 2, 3, 4].map((i) => `<rect x="${60 + i * 40}" y="${70 - i * 14}" width="16" height="${i * 14}" fill="#4fae4a"/><text x="${68 + i * 40}" y="${64 - i * 14}" font-size="14" text-anchor="middle">${i === 4 ? '?' : '🌱'}</text>`).join(''));
   if (v.kind === 'jump') return svg(320, 100, `<text x="90" y="90" font-size="28">🧑‍🚀</text><line x1="130" y1="90" x2="130" y2="50" stroke="#ffcf4a" stroke-width="2" marker-end="url(#a)"/><text x="140" y="70" fill="#ffcf4a" font-size="12">${v.h} cm på Jorden</text><text x="230" y="40" font-size="28">🧑‍🚀</text><text x="230" y="90" fill="#8fa6c4" font-size="12">Nova Terra: ?</text>`);
   if (v.kind === 'scale') return svg(320, 100, `<rect x="110" y="60" width="100" height="16" rx="4" fill="#3a404c"/><rect x="135" y="64" width="50" height="9" rx="2" fill="#0b1428"/><text x="160" y="72" fill="#4dff9a" font-size="9" text-anchor="middle">? kg</text><text x="160" y="52" font-size="30" text-anchor="middle">🧑‍🚀</text><text x="160" y="96" fill="#8fa6c4" font-size="12" text-anchor="middle">Masse: ${v.m} kg</text>`);
+  if (v.kind === 'graph') { const lo = Math.min(...v.vals) - 4, hi = Math.max(...v.vals) + 2, X = (i) => 40 + i * 60, Y = (p) => 100 - ((p - lo) / (hi - lo)) * 80;
+    return svg(320, 120, `<line x1="30" y1="100" x2="310" y2="100" stroke="#8fa6c4"/><line x1="30" y1="10" x2="30" y2="100" stroke="#8fa6c4"/>` + v.vals.map((p, i) => `${i ? `<line x1="${X(i - 1)}" y1="${Y(v.vals[i - 1])}" x2="${X(i)}" y2="${Y(p)}" stroke="#5fd4ff" stroke-width="2"/>` : ''}<circle cx="${X(i)}" cy="${Y(p)}" r="4" fill="${i < 4 ? '#5fd4ff' : '#ffcf4a'}"/><text x="${X(i)}" y="114" fill="#8fa6c4" font-size="10" text-anchor="middle">dag ${i + 1}</text>${i < 4 ? `<text x="${X(i)}" y="${Y(p) - 8}" fill="#e8f3ff" font-size="10" text-anchor="middle">${p}</text>` : `<text x="${X(i)}" y="${Y(p) - 8}" fill="#ffcf4a" font-size="12" text-anchor="middle">?</text>`}`).join('')); }
+  if (v.kind === 'anemo') return svg(320, 110, `<line x1="160" y1="105" x2="160" y2="50" stroke="#8fa6c4" stroke-width="3"/><g transform="translate(160,50)"><animateTransform attributeName="transform" type="rotate" from="0 160 50" to="360 160 50" dur="1s" repeatCount="indefinite" additive="sum"/>${[0, 120, 240].map((a) => `<g transform="rotate(${a})"><line x1="0" y1="0" x2="40" y2="0" stroke="#8fa6c4" stroke-width="2"/><circle cx="44" cy="0" r="7" fill="#ff7a2f"/></g>`).join('')}</g><text x="230" y="60" fill="#8fa6c4" font-size="12">🌬️</text>`);
+  if (v.kind === 'truss') return svg(320, 100, Array.from({ length: Math.min(v.n, 6) }, (_, i) => `<polygon points="${20 + i * 48},90 ${60 + i * 48},90 ${40 + i * 48},30" fill="none" stroke="#8a93a3" stroke-width="4" stroke-linejoin="round"/>`).join('') + (v.n > 6 ? '<text x="300" y="70" fill="#8fa6c4" font-size="14">…</text>' : ''));
+  if (v.kind === 'days') return svg(320, 80, Array.from({ length: Math.min(v.n, 20) }, (_, i) => `<text x="${12 + (i % 10) * 30}" y="${28 + Math.floor(i / 10) * 32}" font-size="20">${i < Math.round((v.s / v.n) * Math.min(v.n, 20)) ? '🌪️' : '☀️'}</text>`).join('') + (v.n > 20 ? `<text x="160" y="78" fill="#8fa6c4" font-size="10" text-anchor="middle">(viser 20 af ${v.n} dage)</text>` : ''));
+  if (v.kind === 'lamps') return svg(320, 70, `<rect x="10" y="22" width="30" height="26" rx="4" fill="#3a404c" stroke="#4dff9a"/><text x="25" y="40" fill="#4dff9a" font-size="12" text-anchor="middle">+−</text><line x1="40" y1="35" x2="310" y2="35" stroke="#ffcf4a" stroke-width="2"/>` + Array.from({ length: Math.min(v.n, 9) }, (_, i) => `<text x="${60 + i * 28}" y="30" font-size="18">💡</text>`).join(''));
   return '';
 }
 
@@ -159,11 +171,17 @@ function whyCard(m) {
   });
 }
 
-function finale() {
+function finale(ch) {
   sfx('rankup');
-  card(`<h2>🎉 Kolonien kører!</h2><p>Der er strøm, vand, ilt og mad, og roveren har fundet de første mineraler. ${esc(kadet.name)} og holdet har bygget den første forskningsbase på Nova Terra.</p>
-    <p style="color:var(--muted)">Næste kapitel: <b>Stormen</b>. En sandstorm er på vej, og basen skal kunne klare den. Kommer snart!</p><button class="btn primary" id="cont">Juhuu!</button>`);
-  $('cont').onclick = closeCard;
+  if (ch === 0) {
+    card(`<h2>🎉 Kolonien kører!</h2><p>Der er strøm, vand, ilt og mad, og roveren har fundet de første mineraler. ${esc(kadet.name)} og holdet har bygget den første forskningsbase på Nova Terra.</p>
+      <p>Men barometeret falder … <b>Kapitel 2: Stormen</b> er låst op. En sandstorm er på vej, og basen skal kunne klare den.</p><button class="btn primary" id="cont">Videre til Stormen ➜</button>`);
+    $('cont').onclick = () => { closeCard(); K.ch = 1; save(); side(); };
+  } else {
+    card(`<h2>🌪️ Basen klarede stormen!</h2><p>Vægge af trekanter, isolering, sirene og nødlys holdt hele holdet trygt gennem stormen. ${esc(kadet.name)} er nu en rigtig kolonist på Nova Terra!</p>
+      <p style="color:var(--muted)">Flere kapitler kommer.</p><button class="btn primary" id="cont">Juhuu!</button>`);
+    $('cont').onclick = closeCard;
+  }
 }
 
 side();
@@ -172,7 +190,7 @@ if (!Object.keys(K.done).length) {
     <p>Byg kolonien en del ad gangen. Hver del kræver, at I regner rigtigt, og bagefter får du at vide, hvorfor det virker.</p><button class="btn primary" id="go">Start med landingspladsen ➜</button>`);
   $('go').onclick = () => { closeCard(); openMission(MISSIONS[0]); };
 }
-window.__kol = { K, MISSIONS, openMission, world };
+window.__kol = { K, CHAPTERS, openMission, world };
 void SLOTS;
 
 registerPWA('../');

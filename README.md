@@ -11,7 +11,7 @@ Spil på https://steffenhaaning88-rgb.github.io/talgalaksen/
 | **Træningssimulatoren** (`sim/`) | Skyd asteroider ved at regne, og vælg selv emne og sværhed. | Klar |
 | **Galakse-Eventyret** (`eventyr/`) | Flyv mellem 10 planeter og land på dem. Kæmp mod Nul-Legionen, knæk kodedøre, besejr bosser og vind Tal-Krystallerne og nye robot-makkere. | Klar |
 | **Galakseforsvaret** (`forsvar/`) | FPS: forsvar Kraftkernen i 8 bølger. Ammunition, nye våben og barrikader laves i Fabrikatoren ved at regne. | Klar |
-| **Kolonien** (`koloni/`) | Byg den første forskningsbase på Nova Terra. Matematikken er en del af byggeriet (ingen quizzer), og hver del har et "Hvorfor?"-kort med natur/teknologi og fysik/kemi. | Kapitel 1 klar |
+| **Kolonien** (`koloni/`) | Byg den første forskningsbase på Nova Terra. Matematikken er en del af byggeriet (ingen quizzer), og hver del har et "Hvorfor?"-kort med natur/teknologi og fysik/kemi. | Kapitel 1 og 2 klar |
 
 ## Fælles for alle spil
 

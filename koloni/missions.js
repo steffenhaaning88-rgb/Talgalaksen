@@ -121,3 +121,98 @@ export const MISSIONS = [
       : { title: 'Masse og tyngde er ikke det samme', text: 'Masse (kg) er hvor meget stof der er i dig, og den er den samme overalt. Tyngdekraften (newton) er hvor hårdt planeten trækker i dig. Den afhænger af planeten: F = m · g. En badevægt måler i virkeligheden kraften og regner om, som om du stod på Jorden.', q: 'Du rejser fra Jorden til Nova Terra. Hvad sker der med din masse?', choices: ['Den er den samme', 'Den bliver mindre', 'Den bliver større'], answer: 0 },
   },
 ];
+
+// ============================================================================ kapitel 2: Stormen
+export const STORM = [
+  {
+    id: 'baro', title: 'Barometeret', icon: '🌡️', building: 'weather',
+    story: 'Vejrstationen måler lufttrykket hver dag. Når trykket falder, kommer der ofte storm.',
+    make(g) {
+      g = G(g); const d = { 2: 2, 3: 3, 4: 3, 5: 4, 6: 5, 7: 6 }[g], start = 1016, vals = [0, 1, 2, 3, 4].map((i) => start - i * d);
+      if (g <= 3) return { type: 'num', visual: { kind: 'graph', vals }, p: nump(g, `Lufttrykket var ${vals.slice(0, 4).join(', ')} … Hvor meget falder det hver dag?`, d, 'minus', 'Talfølge · minus', 'Træk to tal fra hinanden, der står ved siden af hinanden.', [`${vals[0]} − ${vals[1]} = ${d}`]) };
+      if (g <= 5) return { type: 'num', visual: { kind: 'graph', vals }, p: nump(g, `Lufttrykket falder lige meget hver dag: ${vals.slice(0, 4).join(', ')} hPa. Hvad bliver det på dag 7, hvis det fortsætter?`, start - 6 * d, 'storetal', 'Talfølge · forudsige', `Det falder ${d} hPa om dagen. Fra dag 1 til dag 7 er der 6 dage.`, [`Fald pr. dag: ${d} hPa`, `${start} − 6 · ${d} = ${start - 6 * d} hPa`]) };
+      const limit = start - d * rnd(7, 10);
+      return { type: 'num', visual: { kind: 'graph', vals }, p: nump(g, `Trykket falder ${d} hPa om dagen fra ${start} hPa (dag 1). Stormen kommer, når trykket når ${limit} hPa. På hvilken dag sker det?`, 1 + (start - limit) / d, 'ligning', 'Lineær sammenhæng', `Løs ${start} − ${d} · (dag − 1) = ${limit}.`, [`Faldet skal være ${start - limit} hPa`, `${start - limit} : ${d} = ${(start - limit) / d} dage efter dag 1`, `Dag ${1 + (start - limit) / d}`]) };
+    },
+    why: (g) => g <= 4
+      ? { title: 'Lufttryk og vejr', text: 'Luften har en vægt og trykker på alt. Når lufttrykket falder, kommer der tit blæst og regn. Når det stiger, bliver vejret ofte roligt.', q: 'Lufttrykket falder hurtigt. Hvilket vejr kommer der nok?', choices: ['Blæst og storm', 'Stille solskin', 'Ingen forskel'], answer: 0 }
+      : { title: 'Hvorfor giver lavtryk storm?', text: 'Luft strømmer fra højt tryk mod lavt tryk. Jo større forskel på trykket over en kort afstand, jo hurtigere strømmer luften. Det er det, vi mærker som vind. Et dybt lavtryk kan derfor give storm.', q: 'Hvilken vej strømmer luften?', choices: ['Fra højtryk mod lavtryk', 'Fra lavtryk mod højtryk', 'Kun opad'], answer: 0 },
+  },
+  {
+    id: 'vind', title: 'Vindmåleren', icon: '🌬️', building: 'weather',
+    story: 'Vindmålerens kopper drejer rundt, når det blæser. Hvor hurtigt blæser det?',
+    make(g) {
+      g = G(g);
+      if (g <= 3) { const turns = rnd(3, 9), m = 2; return { type: 'num', visual: { kind: 'anemo', turns }, p: nump(g, `Kopperne drejede ${turns} gange rundt på et sekund. Hver omgang er ${m} meter. Hvor mange meter blæste vinden på det sekund?`, turns * m, 'gange', 'Gange', `${turns} omgange med ${m} meter hver.`, [`${turns} × ${m} = ${turns * m} m`]) }; }
+      const secs = pick([5, 10, 20]), v = rnd(4, g >= 6 ? 30 : 15), dist = v * secs;
+      if (g <= 5) return { type: 'num', visual: { kind: 'anemo', turns: dist / 2 }, p: nump(g, `Vinden flyttede en lille ballon ${dist} meter på ${secs} sekunder. Hvor mange meter i sekundet blæser det?`, v, 'division', 'Fart = strækning ÷ tid', 'Fart er hvor langt man kommer på 1 sekund.', [`${dist} ÷ ${secs} = ${v} m/s`]) };
+      return { type: 'num', visual: { kind: 'anemo', turns: dist / 2 }, p: nump(g, `Vindmåleren viser ${v} m/s. Hvor mange km/t er det? (1 m/s = 3,6 km/t)`, v * 3.6, 'forhold', 'Enheder · fart', 'Gang med 3,6, fordi en time har 3600 sekunder og en km er 1000 m.', [`${v} · 3,6 = ${fmt(v * 3.6)} km/t`]) };
+    },
+    why: (g) => g <= 4
+      ? { title: 'Vind er luft, der bevæger sig', text: 'Vinden skubber til kopperne, så de drejer. Jo hurtigere kopperne drejer, jo mere blæser det.', q: 'Kopperne drejer dobbelt så hurtigt. Hvad betyder det?', choices: ['Det blæser dobbelt så meget', 'Det blæser halvt så meget', 'Det er stille'], answer: 0 }
+      : { title: 'Fart og enheder', text: 'Fart er strækning delt med tid. 1 m/s betyder 1 meter hvert sekund. På en time (3600 sekunder) bliver det 3600 meter = 3,6 km. Derfor er 1 m/s = 3,6 km/t. Over 24,5 m/s kalder man det storm.', q: 'Vinden er 10 m/s. Hvor langt flytter luften sig på et minut?', choices: ['600 meter', '10 meter', '60 meter'], answer: 0 },
+  },
+  {
+    id: 'truss', title: 'Stærke vægge', icon: '🔺', building: 'truss',
+    story: 'Stormen kan vælte svage vægge. Vi forstærker basen med rammer af metalbjælker.',
+    make(g) {
+      g = G(g); const walls = g <= 3 ? rnd(2, 5) : rnd(4, 9), per = g <= 3 ? 1 : rnd(2, 4);
+      if (g <= 3) return { type: 'num', visual: { kind: 'truss', n: walls }, p: nump(g, `Hver væg får én trekant-ramme. En trekant har 3 bjælker. Der er ${walls} vægge. Hvor mange bjælker skal vi bruge?`, walls * 3, 'gange', 'Gange', `${walls} trekanter med 3 bjælker hver.`, [`${walls} × 3 = ${walls * 3}`]) };
+      if (g <= 6) return { type: 'num', visual: { kind: 'truss', n: walls }, p: nump(g, `Der er ${walls} vægge med ${per} trekant-rammer på hver. Hver trekant bruger 3 bjælker på ${fmt(g >= 5 ? 1.5 : 2)} m. Hvor mange meter bjælke skal der bruges?`, walls * per * 3 * (g >= 5 ? 1.5 : 2), g >= 5 ? 'decimal' : 'gange', 'Gange i flere trin', 'Find antal trekanter, så antal bjælker, så antal meter.', [`${walls} · ${per} = ${walls * per} trekanter`, `${walls * per} · 3 = ${walls * per * 3} bjælker`, `${walls * per * 3} · ${fmt(g >= 5 ? 1.5 : 2)} = ${fmt(walls * per * 3 * (g >= 5 ? 1.5 : 2))} m`]) };
+      const a = pick([3, 6, 9, 12]), b = pick([4, 8, 12, 16]), c = Math.sqrt(a * a + b * b);
+      if (!Number.isInteger(c)) return this.make(g);
+      return { type: 'num', visual: { kind: 'truss', n: 3 }, p: nump(g, `En retvinklet trekant-ramme er ${a} dm høj og ${b} dm bred. Hvor lang skal den skrå bjælke være? (Pythagoras: a² + b² = c²)`, c, 'potens', 'Pythagoras', 'Kvadrér de to korte sider, læg dem sammen, og tag kvadratroden.', [`${a}² + ${b}² = ${a * a} + ${b * b} = ${c * c}`, `√${c * c} = ${c} dm`]) };
+    },
+    why: (g) => g <= 4
+      ? { title: 'Trekanter er stærke', text: 'En firkant af bjælker kan blive skubbet skæv, men en trekant kan ikke ændre form uden at en bjælke knækker. Derfor bruger man trekanter i broer, tårne og tage.', q: 'Hvilken form holder bedst på sin form, når vinden skubber?', choices: ['Trekant', 'Firkant', 'Cirkel af snor'], answer: 0 }
+      : { title: 'Hvorfor er trekanten stiv?', text: 'Når tre sider har en bestemt længde, kan der kun laves én trekant. Vinklerne er låst. En firkant med de samme fire sider kan derimod blive til mange forskellige former (et parallelogram). Ingeniører deler derfor konstruktioner op i trekanter. Det kaldes et gitter eller en truss.', q: 'Hvordan gør man en firkantet ramme stiv?', choices: ['Sætter en skrå bjælke ind, så der bliver trekanter', 'Gør bjælkerne længere', 'Maler den'], answer: 0 },
+  },
+  {
+    id: 'isol', title: 'Isolering', icon: '🧥', building: 'insul',
+    story: 'Under stormen er der ingen sol. Basen skal holde på varmen gennem den lange nat.',
+    make(g) {
+      g = G(g);
+      if (g <= 3) { const t = 20, d = pick([2, 3, 4]), h = rnd(2, 5); return { type: 'num', visual: { kind: 'thermo', t: t - d * h }, p: nump(g, `Inde i basen er der ${t} grader. Uden isolering falder det ${d} grader i timen. Hvor varmt er der efter ${h} timer?`, t - d * h, 'minus', 'Minus i flere trin', `Det falder ${d} grader ${h} gange.`, [`${d} × ${h} = ${d * h}`, `${t} − ${d * h} = ${t - d * h} grader`]) }; }
+      const t = 20, d = pick([3, 4, 5, 6]), h = rnd(6, 10), end = t - d * h;
+      if (g <= 5) return { type: 'num', visual: { kind: 'thermo', t: end }, p: nump(g, `Inde i basen er der ${t} °C. Uden isolering falder temperaturen ${d} °C i timen. Hvad er temperaturen efter ${h} timer?`, end, 'negative', 'Negative tal', `Find hele faldet først: ${d} · ${h}.`, [`Fald: ${d} · ${h} = ${d * h} °C`, `${t} − ${d * h} = ${fmt(end)} °C`]) };
+      const pct = pick([60, 75, 80]), slow = d * (100 - pct) / 100;
+      return { type: 'num', visual: { kind: 'thermo', t: t - slow * h }, p: nump(g, `Uden isolering falder temperaturen ${d} °C i timen. Isoleringen gør varmetabet ${pct} % mindre. Hvad er temperaturen efter ${h} timer, når den starter på ${t} °C?`, t - slow * h, 'procent', 'Procent · varmetab', `Med isolering er tabet kun ${100 - pct} % af ${d} °C i timen.`, [`${100 - pct} % af ${d} = ${fmt(slow)} °C i timen`, `${fmt(slow)} · ${h} = ${fmt(slow * h)} °C`, `${t} − ${fmt(slow * h)} = ${fmt(t - slow * h)} °C`]) };
+    },
+    why: (g) => g <= 4
+      ? { title: 'Varme vil ud i kulden', text: 'Varme bevæger sig altid fra det varme mod det kolde. Isolering, f.eks. uld, skum eller luft i små lommer, bremser varmen, så den bliver inde længere. Det er derfor, en dynejakke holder dig varm.', q: 'Hvorfor holder en dynejakke på varmen?', choices: ['Luften i dunene bremser varmen', 'Jakken laver selv varme', 'Den er tung'], answer: 0 }
+      : { title: 'Varmeledning', text: 'Varme er molekyler, der bevæger sig. Hurtige molekyler støder ind i langsomme og giver energi videre. Metal leder varme godt, mens luft leder varme dårligt. Isolering består derfor tit af materialer med mange små lommer af stillestående luft.', q: 'Hvilket materiale isolerer bedst?', choices: ['Skum med små luftlommer', 'En massiv metalplade', 'Et tyndt glas'], answer: 0 },
+  },
+  {
+    id: 'chance', title: 'Stormvarsling', icon: '🎲', building: 'siren',
+    story: 'Sirenen skal advare holdet. Men hvor sandsynligt er det, at stormen kommer i morgen?',
+    make(g) {
+      g = G(g);
+      if (g <= 4) { const n = 10, s = rnd(1, 9); return { type: 'num', visual: { kind: 'days', n, s }, p: nump(g, `De sidste ${n} dage har der været storm ${s} gange. På hvor mange af dagene var der IKKE storm?`, n - s, 'minus', 'Minus', `Træk stormdagene fra alle dagene.`, [`${n} − ${s} = ${n - s} dage`]) }; }
+      if (g === 5) { const n = 20, s = pick([2, 4, 5, 6, 8, 10, 15]); return { type: 'num', visual: { kind: 'days', n, s }, p: nump(g, `Der var storm på ${s} af de sidste ${n} dage. Hvor mange procent af dagene var det?`, (s / n) * 100, 'procent', 'Procent', `Hvor mange procent er ${s} af ${n}? Gang først op til 100 dage.`, [`${s}/${n} = ${s * 5}/100 = ${s * 5} %`]) }; }
+      const n = pick([20, 25, 40, 50]), s = Math.round(n * pick([0.2, 0.3, 0.4, 0.6])), days = pick([10, 30]);
+      return { type: 'num', visual: { kind: 'days', n, s }, p: nump(g, `Der var storm på ${s} af de sidste ${n} dage. Hvor mange stormdage kan vi forvente de næste ${days} dage, hvis det fortsætter sådan?`, (s / n) * days, 'forhold', 'Sandsynlighed · forventning', `Find først den relative hyppighed ${s}/${n}. Gang så med ${days}.`, [`${s} : ${n} = ${fmt(s / n)}`, `${fmt(s / n)} · ${days} = ${fmt((s / n) * days)} dage`]) };
+    },
+    why: (g) => g <= 4
+      ? { title: 'Sikkert, sandsynligt eller umuligt?', text: 'Nogle ting sker helt sikkert, andre er umulige, og mange ting er måske. Hvis det har stormet mange af de sidste dage, er det mere sandsynligt, at det også stormer i morgen.', q: 'Det har stormet 9 af de sidste 10 dage. Hvordan er chancen for storm i morgen?', choices: ['Stor', 'Umulig', 'Helt sikker'], answer: 0 }
+      : { title: 'Hyppighed og sandsynlighed', text: 'Den relative hyppighed er hvor ofte noget er sket ud af alle gange. Jo flere gange man har målt, jo bedre passer hyppigheden med sandsynligheden. Men selv en sandsynlighed på 90 % betyder ikke, at det er sikkert.', q: 'Der var storm 3 af 10 dage. Hvad er den relative hyppighed?', choices: ['0,3 (30 %)', '3 (300 %)', '0,03 (3 %)'], answer: 0 },
+  },
+  {
+    id: 'kreds', title: 'Nødlys', icon: '💡', building: 'lamps',
+    story: 'Hvis strømmen går, skal nødlysene virke. Vi bygger et kredsløb med et batteri og lamper.',
+    make(g) {
+      g = G(g);
+      if (g <= 3) { const rows = rnd(2, 4), per = rnd(2, 5); return { type: 'num', visual: { kind: 'lamps', n: rows * per }, p: nump(g, `Der skal ${per} lamper på hver af de ${rows} gange i basen. Hvor mange lamper skal vi bruge?`, rows * per, 'gange', 'Gange', `${rows} gange med ${per} lamper.`, [`${rows} × ${per} = ${rows * per}`]) }; }
+      if (g <= 5) { const n = rnd(6, 15), w = pick([2, 3, 4, 5]), h = pick([5, 8, 10]); return { type: 'num', visual: { kind: 'lamps', n }, p: nump(g, `Der er ${n} nødlamper, og hver bruger ${w} W. Hvor mange Wh skal batteriet have, hvis de skal lyse i ${h} timer?`, n * w * h, 'storetal', 'Energi · Wh', 'Find først den samlede effekt (W). Gang så med timerne.', [`${n} · ${w} = ${n * w} W`, `${n * w} W · ${h} t = ${n * w * h} Wh`]) }; }
+      if (g === 6) { const u = pick([6, 12, 24]), i = pick([0.5, 1, 1.5, 2]); return { type: 'num', visual: { kind: 'lamps', n: 4 }, p: nump(g, `En lampe får ${u} volt og en strøm på ${fmt(i)} ampere. Hvor mange watt bruger den? (P = U · I)`, u * i, 'decimal', 'Fysik · effekt', 'Effekt = spænding · strøm.', [`P = ${u} · ${fmt(i)} = ${fmt(u * i)} W`]) }; }
+      const u = pick([6, 12, 24]), r = pick([2, 3, 4, 6, 8]); return { type: 'num', visual: { kind: 'lamps', n: 4 }, p: nump(g, `Batteriet giver ${u} V. Lampens modstand er ${r} Ω. Hvor stor bliver strømmen i ampere? (Ohms lov: U = R · I)`, u / r, 'ligning', 'Fysik · Ohms lov', `Isolér I: I = U : R.`, [`I = ${u} : ${r} = ${fmt(u / r)} A`]) };
+    },
+    why: (g) => g <= 4
+      ? { title: 'Et lukket kredsløb', text: 'Strøm kan kun løbe, når der er en hel ring fra batteriets ene pol, gennem lampen og tilbage til den anden pol. Hvis ledningen er brudt, slukker lampen. En kontakt åbner og lukker ringen.', q: 'Hvorfor slukker lampen, når man trykker på kontakten?', choices: ['Kredsløbet bliver brudt', 'Batteriet bliver tømt', 'Lampen bliver kold'], answer: 0 }
+      : { title: 'Serie og parallel', text: 'I en serieforbindelse løber strømmen gennem lamperne én efter én, så går én pære, slukker alle. I en parallelforbindelse har hver lampe sin egen vej, så de andre bliver ved med at lyse. Derfor er nødlys forbundet parallelt.', q: 'Hvorfor kobler man nødlys parallelt?', choices: ['Så resten lyser, selv om én pære går', 'Så de bruger mindre strøm i alt', 'Så batteriet bliver tungere'], answer: 0 },
+  },
+];
+
+export const CHAPTERS = [
+  { id: 'landing', title: 'Kapitel 1: Landingen på Nova Terra', missions: MISSIONS },
+  { id: 'storm', title: 'Kapitel 2: Stormen', missions: STORM },
+];
