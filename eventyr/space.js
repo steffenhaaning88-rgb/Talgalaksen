@@ -42,7 +42,7 @@ export function createSpace({ renderer, input, kadet, G, panel, onLand, onHud, o
 
   function placeNear(id) {
     const i = PLANETS.findIndex((p) => p.id === id), p = planetPos(Math.max(0, i));
-    const out = p.clone().setLength(p.length() - PR - 45); ship.position.copy(out);
+    const out = p.clone().setLength(p.length() - PR - 36); ship.position.copy(out);
     shipState.yaw = Math.atan2(p.x - out.x, p.z - out.z) + Math.PI; shipState.speed = 0;
   }
 
