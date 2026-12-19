@@ -2,7 +2,7 @@
 // (math engine, kadet profile, answer panel, sounds and 3D models).
 import * as THREE from 'three';
 import { makeShip, makeRobot, tickRobot, makePlanet, makeAsteroid, makeStarfield, makeBurst } from '../shared/three/models.js';
-import { CLASSES, ROBOTS, PLANETS, rankFor } from '../shared/theme.js';
+import { CLASSES, ROBOTS, PLANETS, rankFor, kadetColor } from '../shared/theme.js';
 import { loadKadet, newKadet, saveKadet, kadetAnswer } from '../shared/profile.js';
 import { makeProblem, topicsFor, topicName, GRADES, weakSpot } from '../shared/math/index.js';
 import { createAnswerPanel, toast } from '../shared/ui/answerPanel.js';
@@ -23,7 +23,7 @@ scene.add(makeStarfield());
 const planetDef = PLANETS[Math.floor(Math.random() * PLANETS.length)];
 const planet = makePlanet(planetDef, 40); planet.position.set(-60, -30, -220); scene.add(planet);
 const cls = CLASSES[kadet.cls] || CLASSES.stjerneridder;
-const ship = makeShip({ color: cls.color }); ship.position.set(-5.5, 0, 6); ship.scale.setScalar(0.85); scene.add(ship);
+const ship = makeShip({ color: kadetColor(kadet) }); ship.position.set(-5.5, 0, 6); ship.scale.setScalar(0.85); scene.add(ship);
 let robot = makeRobot(ROBOTS.find((r) => r.id === kadet.robot) || ROBOTS[0]);
 robot.position.set(5.5, 0, 6); robot.userData.baseY = 0.2; scene.add(robot);
 const shield = new THREE.Mesh(new THREE.SphereGeometry(3.6, 24, 16), new THREE.MeshBasicMaterial({ color: 0x5fd4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -43,7 +43,7 @@ function laser(target) {
   sfx('laser');
   for (const gun of ship.userData.guns) {
     const from = ship.localToWorld(gun.clone()), to = target.position.clone(), len = from.distanceTo(to);
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, len, 6, 1, true), new THREE.MeshBasicMaterial({ color: cls.color, transparent: true, blending: THREE.AdditiveBlending }));
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, len, 6, 1, true), new THREE.MeshBasicMaterial({ color: kadetColor(kadet), transparent: true, blending: THREE.AdditiveBlending }));
     beam.position.copy(from).lerp(to, 0.5); beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
     scene.add(beam); let t = 0;
     effects.push({ update(dt) { t += dt; beam.material.opacity = 1 - t / 0.2; if (t > 0.2) { scene.remove(beam); beam.geometry.dispose(); return false; } return true; } });

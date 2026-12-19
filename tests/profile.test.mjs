@@ -41,3 +41,17 @@ assert.throws(() => P.importKadet('{"a":1}'));
 assert.ok(P.unlockRobot(k2, 'skru')); assert.ok(!P.unlockRobot(k2, 'skru')); assert.ok(!P.unlockRobot(k2, 'fake'));
 assert.equal(P.bondLevel(0), 0); assert.equal(P.bondLevel(60), 2); assert.equal(P.bondLevel(9999), 5);
 console.log('profile ok ✓');
+
+// Dagens Udfordring: streaks, the weekly shield and skins
+{
+  const k = P.newKadet({ name: 'Daily' });
+  const d = (s) => new Date(s + 'T10:00:00');
+  assert.equal(P.finishDaily(k, 4, d('2026-12-14')).streak, 1);
+  assert.equal(P.dailyStatus(k, d('2026-12-14')).done, true);
+  assert.equal(P.finishDaily(k, 2, d('2026-12-15')).passed, false); // too few right: no streak today
+  assert.equal(P.finishDaily(k, 5, d('2026-12-16')).streak, 2);     // missed the 15th: the shield saves it
+  assert.equal(P.finishDaily(k, 5, d('2026-12-18')).streak, 1);     // second miss in the same week: starts over
+  for (let i = 19; i <= 21; i++) P.finishDaily(k, 3, d(`2026-12-${i}`));
+  assert.ok(k.skins.includes('nova'), 'nova skin after 3 days');
+  console.log('daily ok ✓');
+}

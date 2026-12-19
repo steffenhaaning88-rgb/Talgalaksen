@@ -6,7 +6,7 @@ import { enemiesFor, bossFor, planetById, STORY_LINES } from './data.js';
 import { runBattle } from './battle.js';
 import { makeKadet, makeEnemy } from '../shared/three/characters.js';
 import { makeRobot, tickRobot, makeBurst } from '../shared/three/models.js';
-import { CLASSES, ROBOTS, PLANETS } from '../shared/theme.js';
+import { CLASSES, ROBOTS, PLANETS, kadetColor } from '../shared/theme.js';
 import { makeProblem } from '../shared/math/index.js';
 import { kadetAnswer } from '../shared/profile.js';
 import { toast } from '../shared/ui/answerPanel.js';
@@ -24,7 +24,7 @@ export function createPlanet(ctx) {
   function enter(id) {
     def = planetById(id); W = buildWorld(def); busy = false; active = true;
     const cls = CLASSES[kadet.cls];
-    hero = makeKadet({ cls: kadet.cls, color: cls.color, tier: G.armor }); W.scene.add(hero.root);
+    hero = makeKadet({ cls: kadet.cls, color: kadetColor(kadet), tier: G.armor }); W.scene.add(hero.root);
     robot = makeRobot(ROBOTS.find((r) => r.id === kadet.robot) || ROBOTS[0]); robot.scale.setScalar(0.8); W.scene.add(robot);
     heroPos.set(LAYOUT.pad.x - 4, 0, LAYOUT.pad.z - 12); heroYaw = Math.PI; cam.yaw = 0;
     if (G.hp == null) G.hp = stats().maxHp;
@@ -146,13 +146,13 @@ export function createPlanet(ctx) {
       battleCam = { pos: mid.clone().addScaledVector(side, isBoss ? 14 : 7.5).add(new THREE.Vector3(0, isBoss ? 9 : 6.5, 0)).addScaledVector(dir, -4), look: mid.clone().add(new THREE.Vector3(0, isBoss ? 3 : 1.5, 0)) };
       const fx = {
         heroAttack: async (a) => { hero.swing(); sfx(kadet.cls === 'stjerneridder' ? 'hint' : 'laser'); if (kadet.cls !== 'stjerneridder') bolt(a === 'power'); await wait(220); },
-        enemyHit: (big) => { M.hit(); fxs.push(makeBurst(W.scene, M.root.position.clone().add(new THREE.Vector3(0, isBoss ? 3 : 1.4, 0)), big ? 0xffcf4a : CLASSES[kadet.cls].color, big ? 40 : 16)); },
+        enemyHit: (big) => { M.hit(); fxs.push(makeBurst(W.scene, M.root.position.clone().add(new THREE.Vector3(0, isBoss ? 3 : 1.4, 0)), big ? 0xffcf4a : kadetColor(kadet), big ? 40 : 16)); },
         enemyAttack: async () => { lunge(M, dir); sfx('beep'); await wait(250); },
         heroHit: () => { redFlash = 1; },
       };
       function bolt(power) {
         const from = heroPos.clone().add(new THREE.Vector3(0, 1.5, 0)), to = M.root.position.clone().add(new THREE.Vector3(0, isBoss ? 3 : 1.4, 0));
-        const b = new THREE.Mesh(new THREE.SphereGeometry(power ? 0.45 : 0.25, 8, 6), new THREE.MeshBasicMaterial({ color: power ? 0xb98cff : CLASSES[kadet.cls].color })); b.position.copy(from); W.scene.add(b);
+        const b = new THREE.Mesh(new THREE.SphereGeometry(power ? 0.45 : 0.25, 8, 6), new THREE.MeshBasicMaterial({ color: power ? 0xb98cff : kadetColor(kadet) })); b.position.copy(from); W.scene.add(b);
         let t = 0; fxs.push({ update(dt) { t += dt * 5; b.position.lerpVectors(from, to, Math.min(1, t)); if (t >= 1) { W.scene.remove(b); return false; } return true; } });
       }
       const res = await runBattle(d, { kadet, G, panel, stats, fx, focus: isBoss ? d.focus : def.focus });
@@ -264,7 +264,7 @@ export function createPlanet(ctx) {
     get foes() { return foes; },
     debugFight(boss) { if (boss && this.boss) return; const f = boss ? null : foes[0]; if (f) { heroPos.set(f.M.root.position.x, 0, f.M.root.position.z + 2); } },
     debugTo(x, z) { heroPos.set(x, 0, z); },
-    refreshHero() { if (!W) return; W.scene.remove(hero.root); hero = makeKadet({ cls: kadet.cls, color: CLASSES[kadet.cls].color, tier: G.armor }); W.scene.add(hero.root); W.scene.remove(robot); robot = makeRobot(ROBOTS.find((r) => r.id === kadet.robot) || ROBOTS[0]); robot.scale.setScalar(0.8); robot.position.copy(heroPos); W.scene.add(robot); },
+    refreshHero() { if (!W) return; W.scene.remove(hero.root); hero = makeKadet({ cls: kadet.cls, color: kadetColor(kadet), tier: G.armor }); W.scene.add(hero.root); W.scene.remove(robot); robot = makeRobot(ROBOTS.find((r) => r.id === kadet.robot) || ROBOTS[0]); robot.scale.setScalar(0.8); robot.position.copy(heroPos); W.scene.add(robot); },
     resize(a) { camera.aspect = a; camera.updateProjectionMatrix(); },
   };
 }

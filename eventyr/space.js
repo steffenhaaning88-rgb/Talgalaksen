@@ -2,7 +2,7 @@
 // meet Nul-Legion fighters and land on unlocked planets.
 import * as THREE from 'three';
 import { makeShip, makePlanet, makeStarfield, makeAsteroid, makeBurst } from '../shared/three/models.js';
-import { PLANETS, CLASSES } from '../shared/theme.js';
+import { PLANETS, CLASSES, kadetColor } from '../shared/theme.js';
 import { makeProblem } from '../shared/math/index.js';
 import { kadetAnswer } from '../shared/profile.js';
 import { toast } from '../shared/ui/answerPanel.js';
@@ -32,7 +32,7 @@ export function createSpace({ renderer, input, kadet, G, panel, onLand, onHud, o
   for (let i = 0; i < 260; i++) { const a = Math.random() * Math.PI * 2, r = 600 + (Math.random() - 0.5) * 50, m = makeAsteroid(2 + Math.random() * 5); m.position.set(Math.cos(a) * r, (Math.random() - 0.5) * 16, Math.sin(a) * r); belt.add(m); rocks.push(m); }
 
   const cls = CLASSES[kadet.cls];
-  const ship = makeShip({ color: cls.color }); scene.add(ship);
+  const ship = makeShip({ color: kadetColor(kadet) }); scene.add(ship);
   const shipState = { yaw: 0, speed: 0, vel: new THREE.Vector3(), bank: 0 };
   const style = document.createElement('style');
   style.textContent = `.plabel{position:fixed;transform:translate(-50%,-100%);color:#e8f3ff;font-weight:800;text-shadow:0 2px 6px #000;pointer-events:none;z-index:5;white-space:nowrap;font-size:.95rem;text-align:center}.plabel small{display:block;font-weight:400;color:#8fa6c4}`;
@@ -73,7 +73,7 @@ export function createSpace({ renderer, input, kadet, G, panel, onLand, onHud, o
     sfx('laser');
     for (const gun of ship.userData.guns) {
       const from = ship.localToWorld(gun.clone()), len = from.distanceTo(to);
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, len, 6, 1, true), new THREE.MeshBasicMaterial({ color: cls.color, transparent: true, blending: THREE.AdditiveBlending }));
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, len, 6, 1, true), new THREE.MeshBasicMaterial({ color: kadetColor(kadet), transparent: true, blending: THREE.AdditiveBlending }));
       beam.position.copy(from).lerp(to, 0.5); beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()); scene.add(beam);
       let t = 0; fxs.push({ update(dt) { t += dt; beam.material.opacity = 1 - t / 0.25; if (t > 0.25) { scene.remove(beam); return false; } return true; } });
     }

@@ -73,3 +73,13 @@ export const GAMES = [
   { id: 'forsvar', name: 'Galakseforsvaret', desc: 'Forsvar basen mod Nul-Legionen. Regn i Fabrikatoren for at lave ammunition, våben og barrikader.', status: 'klar' },
   { id: 'koloni', name: 'Kolonien', desc: 'Byg den første forskningsbase på en ny planet med matematik, natur/teknologi og fysik/kemi.', status: 'senere' },
 ];
+
+/** Colours won in Dagens Udfordring (days in a row). They change the kadet's trim and ship colour. */
+export const SKINS = [
+  { id: 'nova', name: 'Nova-orange', color: 0xff8a3d, days: 3 },
+  { id: 'aurora', name: 'Aurora-grøn', color: 0x3dffb0, days: 7 },
+  { id: 'kosmos', name: 'Kosmos-lilla', color: 0xb05cff, days: 14 },
+  { id: 'guld', name: 'Galakse-guld', color: 0xffd23f, days: 30 },
+];
+/** The colour a kadet uses: their won skin, otherwise the class colour. */
+export const kadetColor = (k) => SKINS.find((s) => s.id === k.skin)?.color ?? CLASSES[k.cls]?.color ?? 0x4fc3ff;

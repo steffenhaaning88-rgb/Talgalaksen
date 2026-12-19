@@ -3,7 +3,7 @@
 // the browser's storage. Each game keeps its own progress in kadet.games[gameId].
 
 import { emptyStats, recordAnswer, GRADES } from './math/index.js';
-import { CLASSES, ROBOTS, rankFor } from './theme.js';
+import { CLASSES, ROBOTS, SKINS as SKINS_DAYS, rankFor } from './theme.js';
 
 export const KADET_KEY = 'talgalaksen_kadet_v1';
 const TALRIGET_KEYS = ['talrigets3d_save_v1', 'talrigets_helte_save_v1'];
@@ -120,4 +120,33 @@ export function importKadet(text) {
   const d = JSON.parse(text);
   if (d.format !== 'talgalaksen-kadet') throw new Error('Det er ikke en Tal-Galaksen kadet-fil.');
   const k = normalizeKadet(d); delete k.format; saveKadet(k); return k;
+}
+
+/**
+ * Dagens Udfordring: 5 problems a day, 3 right keeps the streak.
+ * One missed day per week is forgiven by the streak shield (as in Tal-Riget).
+ */
+const dayNum = (s) => Math.round(new Date(s + 'T12:00:00').getTime() / 86400000);
+const weekOf = (s) => Math.floor((dayNum(s) + 3) / 7);
+export function dailyStatus(k, now = new Date()) {
+  const d = k.daily || {}, t = today(now);
+  if (d.last === t) return { done: true, streak: d.streak || 0 };
+  const gap = d.last ? dayNum(t) - dayNum(d.last) : 0;
+  const shieldFree = d.shieldUsedWeek !== weekOf(t);
+  const alive = !d.last || gap === 1 || (gap === 2 && shieldFree);
+  return { done: false, streak: alive ? d.streak || 0 : 0, willUseShield: gap === 2 && shieldFree };
+}
+export function finishDaily(k, correct, now = new Date()) {
+  const st = dailyStatus(k, now), t = today(now);
+  if (st.done) return { streak: st.streak, passed: true, newSkins: [] };
+  const passed = correct >= 3;
+  k.daily = k.daily || {};
+  if (passed) {
+    if (st.willUseShield) k.daily.shieldUsedWeek = weekOf(t);
+    k.daily.streak = st.streak + 1; k.daily.last = t; k.xp += 25;
+  }
+  const newSkins = [];
+  if (passed) { k.skins = k.skins || []; for (const s of SKINS_DAYS) if (k.daily.streak >= s.days && !k.skins.includes(s.id)) { k.skins.push(s.id); newSkins.push(s.id); } }
+  saveKadet(k);
+  return { streak: k.daily.streak || 0, passed, newSkins };
 }
