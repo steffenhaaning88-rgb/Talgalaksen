@@ -9,6 +9,7 @@ import { CLASSES, ROBOTS, PLANETS, SECTORS, STORY, rankFor } from '../shared/the
 import { topicsFor, topicName } from '../shared/math/index.js';
 import { createAnswerPanel, toast } from '../shared/ui/answerPanel.js';
 import { createInput, isTouch } from '../shared/input.js';
+import { createPost } from '../shared/three/fx.js';
 import { sfx } from '../shared/ui/sound.js';
 
 // ---------- save ----------
@@ -27,6 +28,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'),
 renderer.setPixelRatio(Math.min(isTouch ? 1.5 : 2, devicePixelRatio));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+const post = createPost(renderer, { strength: 0.5, radius: 0.45, threshold: 0.86 });
 const input = createInput(renderer.domElement);
 const panel = createAnswerPanel({ mode: kadet.answerMode === 'type' ? 'type' : 'choose' });
 const $ = (id) => document.getElementById(id);
@@ -151,14 +153,14 @@ $('bMap').onclick = () => (mode === 'space' ? openMap() : toast('Flyv ud i rumme
 $('bBook').onclick = () => openBook();
 addEventListener('keydown', (e) => { if (e.code === 'KeyB' && $('modal').classList.contains('hidden') && !panel.open) openBook(); if (e.code === 'Escape' && !$('modal').classList.contains('hidden')) { $('modal').classList.add('hidden'); input.enabled = true; } });
 
-function resize() { renderer.setSize(innerWidth, innerHeight, false); const a = innerWidth / innerHeight; space.resize(a); planet.resize(a); }
+function resize() { renderer.setSize(innerWidth, innerHeight, false); post.setSize(innerWidth, innerHeight); const a = innerWidth / innerHeight; space.resize(a); planet.resize(a); }
 addEventListener('resize', resize); resize();
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
   $('prompt').classList.toggle('hidden', !promptText || panel.open || !$('modal').classList.contains('hidden'));
-  if (mode === 'space') { space.update(dt, t); renderer.render(space.scene, space.camera); }
-  else if (mode === 'planet' && planet.scene) { planet.update(dt, t); renderer.render(planet.scene, planet.camera); }
+  if (mode === 'space') { space.update(dt, t); post.render(space.scene, space.camera); }
+  else if (mode === 'planet' && planet.scene) { planet.update(dt, t); post.render(planet.scene, planet.camera); }
   input.endFrame();
 });
 setInterval(save, 15000);

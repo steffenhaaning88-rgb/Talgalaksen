@@ -11,6 +11,7 @@ import { loadKadet, newKadet, saveKadet, kadetAnswer } from '../shared/profile.j
 import { makeProblem, topicName } from '../shared/math/index.js';
 import { createAnswerPanel, toast } from '../shared/ui/answerPanel.js';
 import { createInput, isTouch } from '../shared/input.js';
+import { createPost, shockwave } from '../shared/three/fx.js';
 import { sfx } from '../shared/ui/sound.js';
 import { rnd, pick, fmt } from '../shared/math/num.js';
 
@@ -25,9 +26,10 @@ const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
 renderer.setPixelRatio(Math.min(isTouch ? 1.5 : 2, devicePixelRatio));
 renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const camera = new THREE.PerspectiveCamera(75, 1, 0.05, 500); camera.rotation.order = 'YXZ';
+const post = createPost(renderer, { strength: 0.5, radius: 0.45, threshold: 0.86 });
 const input = createInput(renderer.domElement);
 const panel = createAnswerPanel({ mode: kadet.answerMode === 'type' ? 'type' : 'choose' });
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+function resize() { renderer.setSize(innerWidth, innerHeight, false); post.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 // viewmodel (the gun in your hands)
@@ -123,13 +125,13 @@ function tracer(from, to, color, w = 0.04) {
   let t = 0; fxs.push({ update(dt) { t += dt; m.material.opacity = 1 - t / 0.12; if (t > 0.12) { A.scene.remove(m); m.geometry.dispose(); return false; } return true; } });
 }
 function explode(at, w) {
-  fxs.push(makeBurst(A.scene, at, w.color, 40)); sfx('boom');
+  fxs.push(makeBurst(A.scene, at, w.color, 40)); fxs.push(shockwave(A.scene, at, w.color, w.radius, 0.5)); sfx('boom');
   for (const e of enemies) if (!e.dead && e.M.root.position.distanceTo(at) < w.radius) damage(e, w.dmg * (1 - e.M.root.position.distanceTo(at) / (w.radius * 1.4)));
 }
 function damage(e, d) {
   e.hp -= d; e.M.hit();
   if (e.hp <= 0 && !e.dead) {
-    e.dead = true; R.kills++; fxs.push(makeBurst(A.scene, e.M.root.position.clone().add(new THREE.Vector3(0, e.h, 0)), e.color, e.boss ? 60 : 20)); sfx('boom');
+    e.dead = true; R.kills++; fxs.push(shockwave(A.scene, e.M.root.position.clone().add(new THREE.Vector3(0, 0.3, 0)), e.color, e.boss ? 12 : 3, e.boss ? 0.9 : 0.35)); fxs.push(makeBurst(A.scene, e.M.root.position.clone().add(new THREE.Vector3(0, e.h, 0)), e.color, e.boss ? 60 : 20)); sfx('boom');
     A.scene.remove(e.M.root); R.energy += e.boss ? 20 : 1; hud();
   }
 }
@@ -381,10 +383,10 @@ renderer.setAnimationLoop(() => {
   for (let i = grenades.length - 1; i >= 0; i--) { const g = grenades[i]; g.vel.y -= 20 * dt; g.pos.addScaledVector(g.vel, dt); g.t += dt; if (!g.m) { g.m = new THREE.Mesh(new THREE.SphereGeometry(0.2), new THREE.MeshBasicMaterial({ color: g.w.color })); A.scene.add(g.m); } g.m.position.copy(g.pos); if (g.pos.y <= A.heightAt(g.pos.x, g.pos.z) + 0.2 || g.t > 3) { A.scene.remove(g.m); explode(g.pos, g.w); grenades.splice(i, 1); } }
   updatePlacing();
   for (let i = fxs.length - 1; i >= 0; i--) if (!fxs[i].update(realDt)) fxs.splice(i, 1);
-  R.coreHurt = Math.max(0, R.coreHurt - realDt); A.animate(t, R.coreHurt);
+  R.coreHurt = Math.max(0, R.coreHurt - realDt); A.animate(t, R.coreHurt, P.pos);
   msgT -= realDt; $('hMsg').style.opacity = msgT > 0 ? Math.min(1, msgT) : 0;
   hudT -= realDt; if (hudT <= 0) { hudT = 0.25; hud(); }
-  renderer.render(A.scene, camera);
+  post.render(A.scene, camera);
   input.endFrame();
 });
 menu();

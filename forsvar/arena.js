@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { fbm } from '../shared/three/models.js';
 import { PROP } from '../eventyr/world.js';
+import { makeSky, makeParticles, makeGroundDetail, envFor } from '../shared/three/fx.js';
 
 export const ARENA_R = 62;
 export const PORTALS = [0, 2.1, 4.2].map((a) => new THREE.Vector3(Math.cos(a) * 52, 0, Math.sin(a) * 52));
@@ -21,7 +22,12 @@ export function buildArena(def) {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); geo.computeVertexNormals();
   const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 })); ground.receiveShadow = true; scene.add(ground);
   // light & sky
-  scene.background = new THREE.Color(def.sky); scene.fog = new THREE.Fog(def.sky, 70, 200);
+  const sky = new THREE.Color(def.sky), horizon = sky.clone().lerp(new THREE.Color(def.ground), 0.15), zenith = dark ? sky.clone().multiplyScalar(0.35) : sky.clone().offsetHSL(0.02, 0.15, -0.18);
+  scene.background = horizon.clone(); scene.add(makeSky(zenith, horizon, { sunSize: dark ? 0 : 1, sunDir: new THREE.Vector3(0.4, 0.55, 0.3), radius: 230 }));
+  scene.fog = new THREE.Fog(horizon, 70, 210);
+  const env = envFor(def);
+  if (env.det) scene.add(makeGroundDetail(env.det[0], env.det[1], (x, z) => (Math.hypot(x, z) < ARENA_R ? 0 : 0), { count: env.det[0] === 'grass' ? 6000 : 1500, radius: ARENA_R - 1, avoid: (x, z) => Math.hypot(x, z) < 15 || PORTALS.some((p) => Math.hypot(p.x - x, p.z - z) < 6) }));
+  const particles = env.part ? makeParticles(env.part[0], env.part[1], 450, 70) : null; if (particles) scene.add(particles);
   scene.add(new THREE.HemisphereLight(dark ? 0xaabbee : 0xffffff, def.ground, dark ? 2.0 : 1.4));
   const sun = new THREE.DirectionalLight(0xfff0e0, 2.3); sun.position.set(30, 60, 20); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, far: 200 }); scene.add(sun);
@@ -54,8 +60,9 @@ export function buildArena(def) {
     return g;
   });
   return {
-    scene, sun, heightAt, core, crystal, rings, fab, portals,
-    animate(t, coreHurt = 0) {
+    scene, sun, heightAt, core, crystal, rings, fab, portals, particles,
+    animate(t, coreHurt = 0, at = null) {
+      particles?.userData.update(t, at);
       crystal.rotation.y = t; crystal.position.y = 3.2 + Math.sin(t * 2) * 0.2;
       rings.forEach((r, i) => { r.rotation.x = t * (0.6 + i * 0.3); r.rotation.y = t * (0.4 + i * 0.2); });
       crystal.material.emissive.setHex(coreHurt > 0 ? 0xff3b5c : 0x5fd4ff);

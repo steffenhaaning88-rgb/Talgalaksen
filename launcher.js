@@ -2,6 +2,7 @@ import { registerPWA } from './shared/pwa.js';
 // Start page: create or pick the shared kadet, then choose a game.
 import * as THREE from 'three';
 import { makePlanet, makeStarfield, makeShip, makeRobot, tickRobot } from './shared/three/models.js';
+import { createPost } from './shared/three/fx.js';
 import { STORY, CLASSES, PLANETS, ROBOTS, GAMES, SKINS, rankFor } from './shared/theme.js';
 import { makeProblem, topicsFor, weakSpot, topicName } from './shared/math/index.js';
 import { createAnswerPanel, toast } from './shared/ui/answerPanel.js';
@@ -13,6 +14,7 @@ import { GRADES } from './shared/math/index.js';
 const canvas = document.getElementById('bg');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+const post = createPost(renderer, { strength: 0.6, radius: 0.5, threshold: 0.82 });
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.1, 2000);
 camera.position.set(0, 0, 40);
 scene.add(new THREE.AmbientLight(0x6677aa, 0.6));
@@ -21,7 +23,7 @@ scene.add(makeStarfield());
 const planet = makePlanet(PLANETS[Math.floor(Math.random() * PLANETS.length)], 14); planet.position.set(16, -10, -20); scene.add(planet);
 const ship = makeShip({ color: 0xffb340 }); ship.scale.setScalar(1.3); scene.add(ship);
 let robot = null;
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+function resize() { renderer.setSize(innerWidth, innerHeight, false); post.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
@@ -29,7 +31,7 @@ renderer.setAnimationLoop(() => {
   planet.rotation.y = t * 0.05;
   ship.position.set(-14 + Math.sin(t * 0.3) * 4, 6 + Math.sin(t * 0.7) * 1.2, 0); ship.rotation.set(0.25, 0.9 + Math.sin(t * 0.3) * 0.2, Math.sin(t * 0.6) * 0.25);
   if (robot) tickRobot(robot, t);
-  renderer.render(scene, camera);
+  post.render(scene, camera);
 });
 function showRobot(id) {
   if (robot) scene.remove(robot);

@@ -10,29 +10,32 @@ const ball = (r, m, w = 10, h = 8) => new THREE.Mesh(new THREE.SphereGeometry(r,
 function at(mesh, x, y, z, parent) { mesh.position.set(x, y, z); parent.add(mesh); return mesh; }
 
 /** A limb that rotates around its top (shoulder/hip). */
-function limb(len, thick, mat, parent, x, y) {
+function limb(len, thick, mat, parent, x, y, round = false) {
   const pivot = new THREE.Group(); pivot.position.set(x, y, 0); parent.add(pivot);
-  at(box(thick, len, thick, mat), 0, -len / 2, 0, pivot); return pivot;
+  at(round ? new THREE.Mesh(new THREE.CapsuleGeometry(thick / 2, Math.max(0.01, len - thick), 4, 10), mat) : box(thick, len, thick, mat), 0, -len / 2, 0, pivot); return pivot;
 }
+const smooth = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.25, ...o });
 
 /** The kadet. `tier` (0–7) changes the armour look; the weapon depends on the class. */
 export function makeKadet({ cls = 'stjerneridder', color = 0x4fc3ff, tier = 0, skin = 0xf1c7a1 } = {}) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const suit = std([0xe8ecf2, 0xd8dde6, 0xc9d3e0, 0x9fb4cc, 0x2b3440, 0xe0c060, 0x8f6fe0, 0xffffff][tier % 8], { metalness: 0.3 + tier * 0.06 });
-  const trim = std(color), dark = std(0x2a3140), visor = glow(color, 1.3);
-  const torso = at(box(0.7, 0.8, 0.42, suit), 0, 1.35, 0, body);
-  at(box(0.72, 0.12, 0.44, trim), 0, 1.05, 0, body); // belt
-  at(box(0.3, 0.3, 0.05, trim), 0, 1.45, 0.23, body); // chest emblem
-  if (tier >= 2) for (const s of [-1, 1]) at(box(0.28, 0.16, 0.5, trim), 0.46 * s, 1.72, 0, body); // shoulder pads
+  const suitCols = [0xe8ecf2, 0xd8dde6, 0xc9d3e0, 0x9fb4cc, 0x2b3440, 0xe0c060, 0x8f6fe0, 0xffffff, 0x6fd0ff, 0xd04a6a, 0xffd23f, 0xf4f8ff];
+  const suit = smooth(suitCols[tier % suitCols.length], { metalness: Math.min(0.8, 0.25 + tier * 0.05) });
+  const trim = smooth(color, { metalness: 0.5 }), dark = smooth(0x2a3140, { roughness: 0.6 }), visor = new THREE.MeshStandardMaterial({ color: 0x0a1a2a, emissive: color, emissiveIntensity: 1.6, roughness: 0.1, metalness: 0.8 });
+  const torso = at(new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.36, 6, 14), suit), 0, 1.38, 0, body); torso.scale.z = 0.68;
+  at(new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.06, 8, 20), trim), 0, 1.05, 0, body).rotation.x = Math.PI / 2; // belt
+  const emb = at(new THREE.Mesh(new THREE.CircleGeometry(0.11, 16), glow(color, 1.8)), 0, 1.48, 0.235, body); void emb; // chest emblem
+  if (tier >= 2) for (const s of [-1, 1]) { const sp = at(new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), trim), 0.42 * s, 1.72, 0, body); sp.scale.set(1.1, 0.7, 1.2); } // shoulder pads
   if (tier >= 5) at(new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.04, 6, 20), glow(color, 2)), 0, 1.4, -0.35, body).rotation.y = 0;
   const head = new THREE.Group(); head.position.y = 2.0; body.add(head);
-  at(ball(0.3, std(skin)), 0, 0, 0, head);
-  const helmet = at(ball(0.34, suit, 12, 8), 0, 0.06, -0.02, head); helmet.scale.set(1, 0.95, 1.05);
-  at(box(0.5, 0.14, 0.1, visor), 0, 0.02, 0.3, head);
+  at(ball(0.3, smooth(skin, { metalness: 0 }), 16, 12), 0, 0, 0, head);
+  const helmet = at(ball(0.35, suit, 20, 14), 0, 0.06, -0.02, head); helmet.scale.set(1, 0.95, 1.05);
+  const vis = at(new THREE.Mesh(new THREE.SphereGeometry(0.33, 20, 10, -0.9, 1.8, 1.2, 0.75), visor), 0, 0.06, 0.03, head); vis.scale.set(1.02, 1, 1.08);
   at(cyl(0.02, 0.02, 0.25, trim, 4), 0.25, 0.35, 0, head);
-  const armL = limb(0.7, 0.18, suit, body, -0.46, 1.7), armR = limb(0.7, 0.18, suit, body, 0.46, 1.7);
-  const legL = limb(0.85, 0.22, dark, body, -0.18, 0.95), legR = limb(0.85, 0.22, dark, body, 0.18, 0.95);
-  for (const l of [legL, legR]) at(box(0.26, 0.14, 0.36, trim), 0, -0.86, 0.06, l);
+  const armL = limb(0.7, 0.19, suit, body, -0.44, 1.68, true), armR = limb(0.7, 0.19, suit, body, 0.44, 1.68, true);
+  const legL = limb(0.85, 0.23, dark, body, -0.17, 0.95, true), legR = limb(0.85, 0.23, dark, body, 0.17, 0.95, true);
+  for (const l of [legL, legR]) { const boot = at(new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.16, 4, 10), trim), 0, -0.86, 0.06, l); boot.rotation.x = Math.PI / 2; }
+  for (const a of [armL, armR]) at(ball(0.11, dark, 10, 8), 0, -0.72, 0, a); // gloves
   // weapon in the right hand
   const hand = new THREE.Group(); hand.position.set(0, -0.72, 0.05); armR.add(hand);
   let weapon;

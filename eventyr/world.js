@@ -3,6 +3,7 @@
 // (pad in the south, boss in the north) so children quickly learn their way.
 import * as THREE from 'three';
 import { fbm, makeShip, makeAsteroid } from '../shared/three/models.js';
+import { makeSky, makeParticles, makeGroundDetail, animateLiquid, envFor } from '../shared/three/fx.js';
 
 export const R = 95; // walkable radius
 export const LAYOUT = { pad: new THREE.Vector3(0, 0, 72), camp: new THREE.Vector3(-34, 0, 50), gateZ: -48, arena: new THREE.Vector3(0, 0, -72) };
@@ -49,11 +50,14 @@ export function buildWorld(def, seed = def.num) {
 
   // ---- sky, light, fog ----
   const sky = new THREE.Color(def.sky), dark = DARK.includes(def.kind);
-  scene.background = sky.clone();
-  scene.fog = new THREE.Fog(sky, def.kind === 'swamp' ? 25 : 60, def.kind === 'swamp' ? 120 : 230);
+  // gradient sky: deeper colour overhead, the planet's sky colour at the horizon (which the fog matches)
+  const horizon = sky.clone().lerp(new THREE.Color(def.ground), 0.15), zenith = dark ? sky.clone().multiplyScalar(0.35) : sky.clone().offsetHSL(0.02, 0.15, -0.18);
+  scene.background = horizon.clone();
+  scene.add(makeSky(zenith, horizon, { sunSize: dark ? 0 : 1, sunDir: new THREE.Vector3(0.4, 0.55, 0.3), radius: 400 }));
+  scene.fog = new THREE.Fog(horizon, ['swamp', 'mushroom'].includes(def.kind) ? 25 : 60, ['swamp', 'mushroom'].includes(def.kind) ? 130 : 260);
   scene.add(new THREE.HemisphereLight(dark ? 0xaabbee : 0xffffff, def.ground, dark ? 2.0 : 1.4));
   const sun = new THREE.DirectionalLight(def.kind === 'lava' ? 0xffb080 : 0xfff3e0, dark ? 2.3 : 2.4);
-  sun.position.set(40, 70, 30); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  sun.position.set(40, 70, 30); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 200 }); scene.add(sun, sun.target);
   // sky objects: suns, moons or the planet's neighbours
   const skyObj = (r, color, x, y, z, e = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshBasicMaterial({ color, fog: false })); m.position.set(x, y, z); m.material.color.multiplyScalar(e); scene.add(m); return m; };
@@ -65,7 +69,7 @@ export function buildWorld(def, seed = def.num) {
   const props = new THREE.Group(); scene.add(props); const blockers = [];
   const rng = mulberry(seed * 977);
   const free = (x, z, r = 6) => Math.hypot(x, z) < R - 4 && flat(x, z) < 0.25 && Math.hypot(x - LAYOUT.camp.x, z - LAYOUT.camp.z) > 20 + r;
-  const place = (mesh, x, z, block = 0) => { mesh.position.set(x, heightAt(x, z), z); mesh.rotation.y = rng() * Math.PI * 2; mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); props.add(mesh); if (block) blockers.push({ x, z, r: block }); return mesh; };
+  const place = (mesh, x, z, block = 0) => { mesh.position.set(x, heightAt(x, z), z); mesh.rotation.y = rng() * Math.PI * 2; mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); props.add(mesh); if (block) blockers.push({ x, z, r: block, mesh }); return mesh; };
   const N = { desert: 70, ice: 70, forest: 90, lava: 70, cloud: 50, scrap: 80, ocean: 50, crystal: 80, swamp: 80, station: 50, canyon: 55, mushroom: 80, moon: 60, jungle: 110, ruins: 60, neon: 60 }[def.kind] ?? 60;
   for (let i = 0, tries = 0; i < N && tries < 2000; tries++) {
     const x = (rng() * 2 - 1) * R, z = (rng() * 2 - 1) * R; if (!free(x, z)) continue; i++;
@@ -76,8 +80,12 @@ export function buildWorld(def, seed = def.num) {
   for (let a = 0; a < Math.PI * 2; a += 0.09) { const x = Math.cos(a) * (R + 6), z = Math.sin(a) * (R + 6), r = makeAsteroid(4 + rng() * 4); r.material = std(new THREE.Color(def.ground).offsetHSL(0, 0, -0.15)); place(r, x, z); }
   if (def.kind === 'ocean' || def.kind === 'lava') {
     const liquid = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), def.kind === 'lava' ? new THREE.MeshStandardMaterial({ color: 0x220800, emissive: 0xff4a10, emissiveIntensity: 0.9 }) : new THREE.MeshStandardMaterial({ color: 0x1f7fb0, transparent: true, opacity: 0.8, roughness: 0.15, metalness: 0.3 }));
-    liquid.rotation.x = -Math.PI / 2; liquid.position.y = def.kind === 'ocean' ? -3.4 : -2.2; liquid.name = 'liquid'; scene.add(liquid);
+    liquid.rotation.x = -Math.PI / 2; liquid.position.y = def.kind === 'ocean' ? -3.4 : -2.2; liquid.name = 'liquid'; scene.add(liquid); animateLiquid(liquid);
   }
+  // small details on the ground and particles in the air
+  const { det: DET, part: PART } = envFor(def);
+  if (DET) scene.add(makeGroundDetail(DET[0], DET[1], heightAt, { count: DET[0] === 'grass' ? 7000 : 1800, radius: R, avoid: (x, z) => flat(x, z) > 0.6 }));
+  const particles = PART ? makeParticles(PART[0], PART[1], PART[0] === 'snow' ? 900 : 450, 70) : null; if (particles) scene.add(particles);
 
   // ---- landing pad with the kadet's ship ----
   const pad = new THREE.Group();
@@ -121,7 +129,7 @@ export function buildWorld(def, seed = def.num) {
   const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(1.6), new THREE.MeshStandardMaterial({ color: def.accent, emissive: def.accent, emissiveIntensity: 1.6, transparent: true, opacity: 0.9 }));
   crystal.position.set(0, 4, -8); crystal.name = 'crystal'; arena.add(crystal);
 
-  return { scene, sun, heightAt, blockers, gate, field, arena, crystal, camp, med, stall, pad, props, rng };
+  return { scene, sun, heightAt, blockers, gate, field, arena, crystal, camp, med, stall, pad, props, rng, particles };
 }
 
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

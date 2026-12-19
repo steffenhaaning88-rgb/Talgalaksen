@@ -5,6 +5,7 @@ import { fbm, makeAsteroid } from '../shared/three/models.js';
 import { makeKadet } from '../shared/three/characters.js';
 import { makeRobot, tickRobot } from '../shared/three/models.js';
 import { ROBOTS } from '../shared/theme.js';
+import { createPost, makeSky, makeParticles, makeGroundDetail } from '../shared/three/fx.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.2, flatShading: true, ...o });
 const glow = (color, i = 1.5) => new THREE.MeshStandardMaterial({ color: 0x111111, emissive: color, emissiveIntensity: i });
@@ -15,7 +16,10 @@ export const SLOTS = { pad: [-9, -6], solar: [8, -7], ice: [10, 4], algae: [-4, 
 export function buildColony(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe9a77a); scene.fog = new THREE.Fog(0xe9a77a, 80, 220);
+  const post = createPost(renderer, { strength: 0.45, radius: 0.45, threshold: 0.88 });
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe9a77a); scene.fog = new THREE.Fog(0xe9a77a, 90, 240);
+  scene.add(makeSky(0x8a6a9a, 0xe9a77a, { sunSize: 1, sunDir: new THREE.Vector3(0.5, 0.45, 0.4), radius: 280 }));
+  const dust = makeParticles('dust', 0xf0c8a0, 600, 120); scene.add(dust);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 600);
   scene.add(new THREE.HemisphereLight(0xfff0e0, 0x8a4a30, 1.5));
   const sun = new THREE.DirectionalLight(0xfff4e0, 2.4); sun.position.set(40, 60, 25); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
@@ -26,6 +30,7 @@ export function buildColony(canvas) {
   for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), d = Math.hypot(x, z), n = fbm(x * 0.04, 0, z * 0.04, 7); pos.setY(i, d < 40 ? 0 : (n - 0.4) * 10 + (d - 40) * 0.12); c.copy(a).lerp(b, fbm(x * 0.15, 1, z * 0.15, 8)); cols.push(c.r, c.g, c.b); }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); geo.computeVertexNormals();
   const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 })); ground.receiveShadow = true; scene.add(ground);
+  scene.add(makeGroundDetail('pebble', 0x8a4a2a, () => 0, { count: 2500, radius: 70, avoid: (x, z) => Math.hypot(x, z) < 8 }));
   for (let i = 0; i < 60; i++) { const r = makeAsteroid(0.6 + Math.random() * 2.5); r.material = std(0x8a4a2a); const ang = Math.random() * 6.28, d = 30 + Math.random() * 60; r.position.set(Math.cos(ang) * d, 0.2, Math.sin(ang) * d); r.scale.y = 0.6; r.castShadow = true; scene.add(r); }
   // two moons in the sky
   for (const [r, x, y, col] of [[14, -120, 70, 0xf5e6d0], [6, -60, 95, 0xd8c8ff]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshBasicMaterial({ color: col, fog: false })); m.position.set(x, y, -220); scene.add(m); }
@@ -123,7 +128,7 @@ export function buildColony(canvas) {
   addEventListener('pointerup', () => (drag = null));
   addEventListener('pointermove', (e) => { if (!drag) return; cam.yaw -= (e.clientX - drag.x) * 0.006; cam.pitch = Math.max(0.3, Math.min(1.35, cam.pitch + (e.clientY - drag.y) * 0.004)); drag = { x: e.clientX, y: e.clientY }; });
   canvas.addEventListener('wheel', (e) => { cam.dist = Math.max(30, Math.min(120, cam.dist + e.deltaY * 0.05)); }, { passive: true });
-  function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+  function resize() { renderer.setSize(innerWidth, innerHeight, false); post.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
@@ -138,7 +143,8 @@ export function buildColony(canvas) {
     const beacon = buildings.siren?.getObjectByName('beacon'); if (beacon) beacon.material.emissiveIntensity = 1 + Math.max(0, Math.sin(t * 5)) * 2.5;
     const sock = buildings.siren?.getObjectByName('sock'); if (sock) sock.rotation.x = Math.sin(t * 3) * 0.15;
     for (let i = fx.length - 1; i >= 0; i--) if (!fx[i]()) fx.splice(i, 1);
-    renderer.render(scene, camera);
+    dust.userData.update(t, new THREE.Vector3(0, 0, 0));
+    post.render(scene, camera);
   });
   const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
   return { addBuilding, driveRover, addCrew, buildings };

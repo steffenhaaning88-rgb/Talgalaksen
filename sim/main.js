@@ -8,6 +8,7 @@ import { loadKadet, newKadet, saveKadet, kadetAnswer } from '../shared/profile.j
 import { makeProblem, topicsFor, topicName, GRADES, weakSpot } from '../shared/math/index.js';
 import { createAnswerPanel, toast } from '../shared/ui/answerPanel.js';
 import { sfx, isMuted, setMuted } from '../shared/ui/sound.js';
+import { createPost, shockwave } from '../shared/three/fx.js';
 
 const kadet = loadKadet() || (() => { const k = newKadet({ name: 'Kadet' }); saveKadet(k); return k; })();
 const settings = { topic: '', difficulty: kadet.difficulty || 'medium' };
@@ -16,6 +17,7 @@ const settings = { topic: '', difficulty: kadet.difficulty || 'medium' };
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const post = createPost(renderer, { strength: 0.7, radius: 0.5, threshold: 0.8 });
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.1, 2000);
 camera.position.set(0, 2.4, 15); camera.lookAt(0, -2.6, -20);
 scene.add(new THREE.AmbientLight(0x6070a0, 0.7));
@@ -51,13 +53,13 @@ function laser(target) {
   }
 }
 function destroy(a, color = 0xffb340) {
-  effects.push(makeBurst(scene, a.position, color));
+  effects.push(makeBurst(scene, a.position, color)); effects.push(shockwave(scene, a.position.clone(), color, 4, 0.4));
   scene.remove(a); asteroids.splice(asteroids.indexOf(a), 1); sfx('boom');
   setTimeout(() => spawnAsteroid(), 500);
 }
 const nearest = () => asteroids.reduce((b, a) => (!b || a.position.z > b.position.z ? a : b), null);
 
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+function resize() { renderer.setSize(innerWidth, innerHeight, false); post.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 const clock = new THREE.Clock();
 let happy = 0, shieldFlash = 0, paused = true;
@@ -74,7 +76,7 @@ renderer.setAnimationLoop(() => {
     if (a.position.z > -8) a.position.z = -8; // they stop in front of the shield: no losing
   }
   for (let i = effects.length - 1; i >= 0; i--) if (!effects[i].update(dt)) effects.splice(i, 1);
-  renderer.render(scene, camera);
+  post.render(scene, camera);
 });
 
 // ---------- HUD ----------

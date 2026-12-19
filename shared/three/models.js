@@ -19,7 +19,7 @@ export const fbm = (x, y, z, s = 0) => vnoise(x, y, z, s) * 0.55 + vnoise(x * 2.
 export function makeShip({ color = 0x4fc3ff, hull = 0xdfe6ee } = {}) {
   const g = new THREE.Group();
   const pts = [[0, -2.2], [0.28, -1.8], [0.5, -0.9], [0.62, 0.2], [0.6, 1.2], [0.45, 1.7], [0, 1.75]].map(([r, y]) => new THREE.Vector2(r, y));
-  const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 8), std(hull));
+  const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), std(hull, { flatShading: false, roughness: 0.3, metalness: 0.6 }));
   body.rotation.x = Math.PI / 2; g.add(body);
   const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 2.6), std(color, { metalness: 0.2 })); stripe.position.set(0, 0.6, -0.1); g.add(stripe);
   const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -42,7 +42,7 @@ export function makeShip({ color = 0x4fc3ff, hull = 0xdfe6ee } = {}) {
 
 /** A robot companion from theme.ROBOTS. Animate with tickRobot(robot, time). */
 export function makeRobot(def) {
-  const g = new THREE.Group(), body = std(def.body, { metalness: 0.5 }), acc = std(def.accent), eye = glow(def.accent, 2.5);
+  const g = new THREE.Group(), body = std(def.body, { metalness: 0.5, roughness: 0.35, flatShading: false }), acc = std(def.accent, { roughness: 0.4, flatShading: false }), eye = glow(def.accent, 2.5);
   const shape = def.shape || 'dome';
   if (shape === 'dome') {
     const b = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.7, 12), body); b.position.y = 0.55; g.add(b);

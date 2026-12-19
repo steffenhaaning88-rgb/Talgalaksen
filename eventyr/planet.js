@@ -6,6 +6,7 @@ import { enemiesFor, bossFor, eliteOf, planetById, STORY_LINES } from './data.js
 import { runBattle } from './battle.js';
 import { makeKadet, makeEnemy } from '../shared/three/characters.js';
 import { makeRobot, tickRobot, makeBurst } from '../shared/three/models.js';
+import { shockwave } from '../shared/three/fx.js';
 import { CLASSES, ROBOTS, PLANETS, kadetColor } from '../shared/theme.js';
 import { makeProblem } from '../shared/math/index.js';
 import { kadetAnswer } from '../shared/profile.js';
@@ -58,7 +59,7 @@ export function createPlanet(ctx) {
     ctx.onHud(); input.showStick(true);
     setTimeout(() => toast(`🪐 ${def.name}: ${STORY_LINES.arrive[def.id]}`, 'var(--holo)'), 300);
   }
-  function exit() { active = false; foes = []; chests = []; respawnTimers = []; W = null; }
+  function exit() { faded.clear(); active = false; foes = []; chests = []; respawnTimers = []; W = null; }
 
   function spawnFoe() {
     const types = enemiesFor(def), rng = Math.random;
@@ -171,7 +172,7 @@ export function createPlanet(ctx) {
       battleCam = { pos: mid.clone().addScaledVector(side, isBoss ? 14 : 7.5).add(new THREE.Vector3(0, isBoss ? 9 : 6.5, 0)).addScaledVector(dir, -4), look: mid.clone().add(new THREE.Vector3(0, isBoss ? 3 : 1.5, 0)) };
       const fx = {
         heroAttack: async (a) => { hero.swing(); sfx(kadet.cls === 'stjerneridder' ? 'hint' : 'laser'); if (kadet.cls !== 'stjerneridder') bolt(a === 'power'); await wait(220); },
-        enemyHit: (big) => { M.hit(); fxs.push(makeBurst(W.scene, M.root.position.clone().add(new THREE.Vector3(0, isBoss ? 3 : 1.4, 0)), big ? 0xffcf4a : kadetColor(kadet), big ? 40 : 16)); },
+        enemyHit: (big) => { M.hit(); fxs.push(shockwave(W.scene, M.root.position.clone().add(new THREE.Vector3(0, isBoss ? 2.5 : 1.2, 0)), big ? 0xffcf4a : kadetColor(kadet), big ? 5 : 2.5, 0.35)); fxs.push(makeBurst(W.scene, M.root.position.clone().add(new THREE.Vector3(0, isBoss ? 3 : 1.4, 0)), big ? 0xffcf4a : kadetColor(kadet), big ? 40 : 16)); },
         enemyAttack: async () => { lunge(M, dir); sfx('beep'); await wait(250); },
         heroHit: () => { redFlash = 1; },
       };
@@ -183,7 +184,7 @@ export function createPlanet(ctx) {
       const res = await runBattle(d, { kadet, G, panel, stats, fx, focus: isBoss ? d.focus : def.focus, topics5: def.topics5 });
       battleCam = null;
       if (res === 'win') {
-        fxs.push(makeBurst(W.scene, M.root.position.clone().add(new THREE.Vector3(0, 1, 0)), d.color, 40)); sfx('boom');
+        fxs.push(makeBurst(W.scene, M.root.position.clone().add(new THREE.Vector3(0, 1, 0)), d.color, isBoss ? 90 : 40)); fxs.push(shockwave(W.scene, M.root.position.clone().add(new THREE.Vector3(0, 0.3, 0)), d.color, isBoss ? 14 : 5, isBoss ? 0.9 : 0.5)); sfx('boom');
         W.scene.remove(M.root);
         const cr = ctx.gainCredits(d.credits); G.kills++; const lv = ctx.gainXp(d.xp);
         toast(`+${d.xp} XP · +${cr} credits${lv ? ` · ⭐ Level ${G.level}!` : ''}`, 'var(--gold)');
@@ -258,21 +259,19 @@ export function createPlanet(ctx) {
     const mb = W.med.getObjectByName('medbeam'); mb.material.opacity = 0.18 + Math.sin(t * 2) * 0.08; W.med.getObjectByName('medcross').rotation.y += dt;
     scout.animate(dt, 0); scout.root.getObjectByName('mark').visible = !!questText(); scout.root.getObjectByName('mark').rotation.y += dt * 2;
     const liq = W.scene.getObjectByName('liquid'); if (liq) liq.position.y = (def.kind === 'ocean' ? -3.4 : -2.2) + Math.sin(t * 0.8) * 0.15;
+    if (liq?.userData.update) liq.userData.update(t);
+    W.particles?.userData.update(t, heroPos);
     for (let i = fxs.length - 1; i >= 0; i--) if (!fxs[i].update(dt)) fxs.splice(i, 1);
     // shadows follow the hero
     W.sun.position.set(heroPos.x + 40, 70, heroPos.z + 30); W.sun.target.position.copy(heroPos);
     // camera
-    if (battleCam) { camera.position.lerp(battleCam.pos, 1 - Math.exp(-dt * 4)); camera.lookAt(battleCam.look); }
+    if (battleCam) { battleCam.pos.y = Math.max(battleCam.pos.y, W.heightAt(battleCam.pos.x, battleCam.pos.z) + 2.5); camera.position.lerp(battleCam.pos, 1 - Math.exp(-dt * 4)); camera.lookAt(battleCam.look); }
     else {
       const want = new THREE.Vector3(heroPos.x + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist, heroPos.y + 1.6 + Math.sin(cam.pitch) * cam.dist, heroPos.z + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist);
-      // pull the camera in front of trees, rocks and crystals that would hide the hero
-      const dx = want.x - heroPos.x, dz = want.z - heroPos.z, len = Math.hypot(dx, dz) || 1; let tMin = 1;
-      for (const b of W.blockers) { if (b.r < 0.7) continue; const t = ((b.x - heroPos.x) * dx + (b.z - heroPos.z) * dz) / (len * len); if (t <= 0.05 || t >= 1) continue;
-        const px = heroPos.x + dx * t - b.x, pz = heroPos.z + dz * t - b.z; if (Math.hypot(px, pz) < b.r + 0.8) tMin = Math.min(tMin, Math.max(0.3, t - (b.r + 1) / len)); }
-      if (tMin < 1) { want.x = heroPos.x + dx * tMin; want.z = heroPos.z + dz * tMin; want.y = heroPos.y + 1.6 + (want.y - heroPos.y - 1.6) * tMin + (1 - tMin) * 2.5; }
       want.y = Math.max(want.y, W.heightAt(want.x, want.z) + 1.2);
       camera.position.lerp(want, 1 - Math.exp(-dt * 8)); camera.lookAt(heroPos.x, heroPos.y + 1.8, heroPos.z);
     }
+    fadeOccluders(battleCam ? battleCam.look : heroPos.clone().add(new THREE.Vector3(0, 1.4, 0)));
     redFlash = Math.max(0, redFlash - dt * 2.5); ctx.setFlash(redFlash);
     // prompt
     const n = busy ? null : nearest(); ctx.onPrompt(n ? { text: n.text, act: n.act } : null);
@@ -284,6 +283,19 @@ export function createPlanet(ctx) {
     const gz = LAYOUT.gateZ;
     if (!PS().gate && heroPos.z < gz + 1.5) heroPos.z = gz + 1.5;
     if (PS().gate && Math.abs(heroPos.z - gz) < 2 && Math.abs(heroPos.x) > 8) heroPos.z = heroPos.z > gz ? gz + 2 : gz - 2;
+  }
+  // trees, rocks and crystals between the camera and the hero turn see-through
+  const faded = new Set();
+  function setFade(mesh, on) {
+    mesh.traverse((o) => { if (!o.isMesh) return; if (on) { if (!o.userData.mat0) { o.userData.mat0 = o.material; o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.22; o.material.depthWrite = false; } }
+      else if (o.userData.mat0) { o.material.dispose(); o.material = o.userData.mat0; delete o.userData.mat0; } });
+  }
+  function fadeOccluders(target) {
+    const c = camera.position, dx = target.x - c.x, dz = target.z - c.z, len2 = dx * dx + dz * dz || 1, now = new Set();
+    for (const b of W.blockers) { if (!b.mesh) continue; const t = ((b.x - c.x) * dx + (b.z - c.z) * dz) / len2; if (t < -0.05 || t > 1.02) continue;
+      const px = c.x + dx * t - b.x, pz = c.z + dz * t - b.z; if (Math.hypot(px, pz) < b.r + 0.9) now.add(b.mesh); }
+    for (const m of faded) if (!now.has(m)) { setFade(m, false); faded.delete(m); }
+    for (const m of now) if (!faded.has(m)) { setFade(m, true); faded.add(m); }
   }
   const lerpAngle = (a, b, k) => { let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI; if (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
 
