@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="da"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tal-Galaksen</title><link rel="stylesheet" href="../shared/ui/galaxy.css" /></head>
+<body style="display:grid;place-items:center;min-height:100vh;padding:20px">
+<div class="holo" style="padding:26px;max-width:480px;text-align:center"><div class="title" id="t"></div><p id="d"></p>
+<p style="color:var(--muted)">Under bygning. Prøv Træningssimulatoren imens!</p><a class="btn primary" href="../" style="text-decoration:none">Tilbage</a></div>
+<script type="module">import { GAMES } from '../shared/theme.js'; const g = GAMES.find((x) => x.id === 'koloni'); document.getElementById('t').textContent = g.name; document.getElementById('d').textContent = g.desc;</script>
+</body></html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Tal-Galaksen</title>
+  <meta name="description" content="Matematikspil i rummet for 2.–7. klasse." />
+  <link rel="stylesheet" href="./shared/ui/galaxy.css" />
+  <style>
+    body { overflow-y: auto; }
+    main { position: relative; z-index: 2; max-width: 980px; margin: 0 auto; padding: 28px 16px 60px; }
+    h1.title { font-size: clamp(2rem, 7vw, 3.6rem); text-align: center; margin: 10px 0 0; }
+    .sub { text-align: center; color: var(--muted); margin: 6px 0 26px; }
+    .card { padding: 18px; margin-bottom: 16px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .classes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 10px 0; }
+    .cls { text-align: left; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: #0c1730; }
+    .cls.on { border-color: var(--gold); box-shadow: 0 0 16px rgba(255, 207, 74, 0.35); }
+    .cls b { font-size: 1.1rem; } .cls p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .grades button { min-width: 52px; }
+    .grades button.on, .modes button.on { border-color: var(--gold); color: var(--gold); }
+    .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .game { padding: 16px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; transition: transform 0.15s; }
+    .game:hover { transform: translateY(-3px); }
+    .game h3 { margin: 0; color: var(--holo); } .game p { margin: 0; color: var(--muted); flex: 1; }
+    .bar { height: 10px; border-radius: 99px; background: #0b1428; border: 1px solid var(--line); overflow: hidden; }
+    .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--holo), var(--kraft)); }
+    .crawl { max-width: 640px; margin: 0 auto 24px; text-align: center; color: #ffe9a8; line-height: 1.6; font-size: 1.05rem; }
+    label.lbl { display: block; color: var(--muted); font-size: 0.85rem; margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.08em; }
+  </style>
+</head>
+<body>
+  <canvas class="scene" id="bg"></canvas>
+  <main>
+    <h1 class="title">Tal-Galaksen</h1>
+    <p class="sub">Matematik i rummet · 2.–7. klasse</p>
+    <div class="crawl" id="crawl"></div>
+    <section id="kadet"></section>
+    <section class="games" id="games"></section>
+  </main>
+  <script type="module" src="./launcher.js"></script>
+</body>
+</html>

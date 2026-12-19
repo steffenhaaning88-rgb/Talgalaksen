@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Træningssimulatoren · Tal-Galaksen</title>
+  <link rel="stylesheet" href="../shared/ui/galaxy.css" />
+  <style>
+    .hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 10px; z-index: 10; pointer-events: none; }
+    .hud > * { pointer-events: auto; }
+    .stat { padding: 10px 14px; min-width: 200px; }
+    .bar { height: 8px; border-radius: 99px; background: #0b1428; border: 1px solid var(--line); overflow: hidden; margin-top: 5px; }
+    .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--holo), var(--kraft)); transition: width 0.4s; }
+    #kraft > i { background: linear-gradient(90deg, #7a4dff, #ff5cf0); }
+    .side { position: fixed; top: 70px; right: 10px; width: min(330px, calc(100vw - 20px)); max-height: calc(100vh - 90px); overflow: auto; padding: 14px; z-index: 30; }
+    .side label { display: block; color: var(--muted); font-size: 0.8rem; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .side select { width: 100%; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; } td { padding: 4px 2px; border-bottom: 1px solid rgba(120, 200, 255, 0.12); }
+    .start { position: fixed; inset: 0; display: grid; place-items: center; z-index: 40; background: rgba(2, 4, 10, 0.55); }
+    .start .holo { padding: 26px; max-width: 460px; text-align: center; }
+  </style>
+</head>
+<body>
+  <canvas class="scene" id="c"></canvas>
+  <div class="hud">
+    <div class="stat holo">
+      <div><b id="kname"></b> · <span id="rank" style="color:var(--muted)"></span></div>
+      <div class="bar" id="xp"><i></i></div>
+      <div style="margin-top:8px;font-size:.85rem;color:var(--muted)">Tal-Kraft <span id="streak"></span></div>
+      <div class="bar" id="kraft"><i></i></div>
+    </div>
+    <div class="row" style="display:flex;gap:8px;align-items:flex-start">
+      <div class="stat holo" style="min-width:auto;text-align:center"><div style="font-size:.75rem;color:var(--muted)">ASTEROIDER</div><b id="score" style="font-size:1.4rem">0</b></div>
+      <button class="btn" id="bStats" title="Statistik">📊</button><button class="btn" id="bSet" title="Indstillinger">⚙️</button><a class="btn" href="../" title="Til start" style="text-decoration:none">🏠</a>
+    </div>
+  </div>
+  <div class="side holo hidden" id="settings">
+    <b>Indstillinger</b>
+    <label>Klassetrin</label><select id="sGrade"></select>
+    <label>Emne</label><select id="sTopic"></select>
+    <label>Sværhed</label><select id="sDiff"><option value="easy">Let</option><option value="medium">Mellem</option><option value="hard">Svær</option></select>
+    <label>Svar</label><select id="sMode"><option value="choose">Vælg mellem 4 svar</option><option value="type">Skriv selv</option></select>
+    <label>Lyd</label><select id="sMute"><option value="0">Til</option><option value="1">Fra</option></select>
+    <button class="btn primary" id="sDone" style="margin-top:14px;width:100%">Færdig</button>
+  </div>
+  <div class="side holo hidden" id="stats"></div>
+  <div class="start" id="start"><div class="holo">
+    <div class="title" style="font-size:1.6rem">Træningssimulatoren</div>
+    <p>Asteroider er på vej mod dit skib! Hvert rigtigt svar affyrer dine lasere. Fem rigtige i træk udløser et <b style="color:var(--kraft)">Kraftskud</b>.</p>
+    <p style="color:var(--muted);font-size:.9rem">Du kan ikke tabe. Svarer du forkert, ser du, hvordan man regner det.</p>
+    <button class="btn primary" id="go" style="font-size:1.2rem">Start ➜</button>
+  </div></div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

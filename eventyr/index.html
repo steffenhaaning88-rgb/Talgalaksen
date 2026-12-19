@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Galakse-Eventyret · Tal-Galaksen</title>
+  <link rel="stylesheet" href="../shared/ui/galaxy.css" />
+  <link rel="stylesheet" href="./eventyr.css" />
+</head>
+<body>
+  <canvas class="scene" id="c"></canvas>
+  <div id="flash"></div>
+  <div class="hud" id="hud">
+    <div class="holo hudbox" id="hudL"></div>
+    <div class="hudR">
+      <button class="btn" id="bMap" title="Hyperspring / kort (H)">🌌</button>
+      <button class="btn" id="bBook" title="Kadetbog (B)">📘</button>
+      <a class="btn" href="../" title="Til start" style="text-decoration:none">🏠</a>
+    </div>
+  </div>
+  <button class="prompt holo hidden" id="prompt"></button>
+  <div class="help" id="help"></div>
+  <div class="modal hidden" id="modal"><div class="holo modal-box" id="modalBox"></div></div>
+  <div class="crawl-wrap hidden" id="crawl"><div class="crawl-text" id="crawlText"></div><button class="btn" id="skip">Spring over ➜</button></div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
