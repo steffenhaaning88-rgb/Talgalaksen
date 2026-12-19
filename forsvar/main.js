@@ -1,3 +1,5 @@
+import { requireWebGL } from '../shared/webgl.js';
+if (!requireWebGL('../')) throw new Error('WebGL mangler');
 import { registerPWA } from '../shared/pwa.js';
 // Galakseforsvaret: a first-person defence game. Defend the Kraftkerne against
 // waves of the Nul-Legion. Ammo, new weapons and barricades are made in the

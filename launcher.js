@@ -10,34 +10,38 @@ import { sfx } from './shared/ui/sound.js';
 import { loadKadet, saveKadet, newKadet, findTalRigetHero, kadetFromTalRiget, exportKadet, importKadet, weekSummary, kadetAnswer, dailyStatus, finishDaily } from './shared/profile.js';
 import { GRADES } from './shared/math/index.js';
 
-// ---------- background ----------
-const canvas = document.getElementById('bg');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(2, devicePixelRatio));
-const post = createPost(renderer, { strength: 0.6, radius: 0.5, threshold: 0.82 });
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.1, 2000);
-camera.position.set(0, 0, 40);
-scene.add(new THREE.AmbientLight(0x6677aa, 0.6));
-const sun = new THREE.DirectionalLight(0xfff2dd, 2.2); sun.position.set(-30, 20, 30); scene.add(sun);
-scene.add(makeStarfield());
-const planet = makePlanet(PLANETS[Math.floor(Math.random() * PLANETS.length)], 14); planet.position.set(16, -10, -20); scene.add(planet);
-const ship = makeShip({ color: 0xffb340 }); ship.scale.setScalar(1.3); scene.add(ship);
-let robot = null;
-function resize() { renderer.setSize(innerWidth, innerHeight, false); post.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
-addEventListener('resize', resize); resize();
-const clock = new THREE.Clock();
-renderer.setAnimationLoop(() => {
-  const t = clock.getElapsedTime();
-  planet.rotation.y = t * 0.05;
-  ship.position.set(-14 + Math.sin(t * 0.3) * 4, 6 + Math.sin(t * 0.7) * 1.2, 0); ship.rotation.set(0.25, 0.9 + Math.sin(t * 0.3) * 0.2, Math.sin(t * 0.6) * 0.25);
-  if (robot) tickRobot(robot, t);
-  post.render(scene, camera);
-});
-function showRobot(id) {
-  if (robot) scene.remove(robot);
-  robot = makeRobot(ROBOTS.find((r) => r.id === id) || ROBOTS[0]); robot.scale.setScalar(3); robot.position.set(-15, -9, 4); robot.userData.baseY = -9; scene.add(robot);
-}
+// ---------- background (optional: the page also works without 3D) ----------
+let showRobot = () => {};
+try {
+  const canvas = document.getElementById('bg');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  const post = createPost(renderer, { strength: 0.6, radius: 0.5, threshold: 0.82 });
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.1, 2000);
+  camera.position.set(0, 0, 40);
+  scene.add(new THREE.AmbientLight(0x6677aa, 0.6));
+  const sun = new THREE.DirectionalLight(0xfff2dd, 2.2); sun.position.set(-30, 20, 30); scene.add(sun);
+  scene.add(makeStarfield());
+  const planet = makePlanet(PLANETS[Math.floor(Math.random() * PLANETS.length)], 14); planet.position.set(16, -10, -20); scene.add(planet);
+  const ship = makeShip({ color: 0xffb340 }); ship.scale.setScalar(1.3); scene.add(ship);
+  let robot = null;
+  function resize() { renderer.setSize(innerWidth, innerHeight, false); post.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+  addEventListener('resize', resize); resize();
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => {
+    const t = clock.getElapsedTime();
+    planet.rotation.y = t * 0.05;
+    ship.position.set(-14 + Math.sin(t * 0.3) * 4, 6 + Math.sin(t * 0.7) * 1.2, 0); ship.rotation.set(0.25, 0.9 + Math.sin(t * 0.3) * 0.2, Math.sin(t * 0.6) * 0.25);
+    if (robot) tickRobot(robot, t);
+    post.render(scene, camera);
+  });
+  showRobot = function (id) {
+    if (robot) scene.remove(robot);
+    robot = makeRobot(ROBOTS.find((r) => r.id === id) || ROBOTS[0]); robot.scale.setScalar(3); robot.position.set(-15, -9, 4); robot.userData.baseY = -9; scene.add(robot);
+  }
 
+
+} catch (err) { document.getElementById('bg').remove(); console.warn('3D-baggrund er slået fra:', err); }
 // ---------- page ----------
 document.getElementById('crawl').innerHTML = STORY.crawl.map((l) => `<p>${l}</p>`).join('');
 const $k = document.getElementById('kadet'), $g = document.getElementById('games');

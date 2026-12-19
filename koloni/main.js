@@ -1,3 +1,5 @@
+import { requireWebGL } from '../shared/webgl.js';
+if (!requireWebGL('../')) throw new Error('WebGL mangler');
 import { registerPWA } from '../shared/pwa.js';
 // Kolonien: build the first research base on Nova Terra. The math is part of
 // the building; each finished part has a "Hvorfor?" card with science.

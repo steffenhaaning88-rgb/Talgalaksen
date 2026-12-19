@@ -1,3 +1,5 @@
+import { requireWebGL } from '../shared/webgl.js';
+if (!requireWebGL('../')) throw new Error('WebGL mangler');
 import { registerPWA } from '../shared/pwa.js';
 // Galakse-Eventyret: ties space mode, planet mode, battles, shop, story and saving together.
 import * as THREE from 'three';

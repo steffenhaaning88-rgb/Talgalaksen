@@ -1,3 +1,5 @@
+import { requireWebGL } from '../shared/webgl.js';
+if (!requireWebGL('../')) throw new Error('WebGL mangler');
 import { registerPWA } from '../shared/pwa.js';
 // Træningssimulatoren: a small game that uses the whole shared core
 // (math engine, kadet profile, answer panel, sounds and 3D models).
