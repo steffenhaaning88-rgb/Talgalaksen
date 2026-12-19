@@ -11,7 +11,8 @@ const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness
 const glow = (color, i = 2) => new THREE.MeshStandardMaterial({ color: 0x111111, emissive: color, emissiveIntensity: i });
 
 // how bumpy each kind of planet is
-const AMP = { desert: 5, ice: 6, forest: 4, lava: 5, cloud: 2.5, scrap: 3, ocean: 3, crystal: 5, swamp: 2, station: 0 };
+const AMP = { desert: 5, ice: 6, forest: 4, lava: 5, cloud: 2.5, scrap: 3, ocean: 3, crystal: 5, swamp: 2, station: 0, canyon: 4, mushroom: 3, moon: 3.5, jungle: 4, ruins: 2.5, neon: 0 };
+export const DARK = ['lava', 'station', 'swamp', 'crystal', 'scrap', 'mushroom', 'moon', 'neon'];
 
 export function buildWorld(def, seed = def.num) {
   const scene = new THREE.Scene();
@@ -32,7 +33,7 @@ export function buildWorld(def, seed = def.num) {
 
   // ---- terrain ----
   const size = 240, seg = 120, geo = new THREE.PlaneGeometry(size, size, seg, seg); geo.rotateX(-Math.PI / 2);
-  const isDark = ['lava', 'station', 'swamp', 'scrap'].includes(def.kind);
+  const isDark = ['lava', 'station', 'swamp', 'scrap', 'mushroom', 'moon', 'neon'].includes(def.kind);
   const pos = geo.attributes.position, cols = [], cA = new THREE.Color(def.ground).offsetHSL(0, 0, isDark ? 0.12 : 0), cB = new THREE.Color(def.ground).offsetHSL(0, 0.05, -0.12), cC = new THREE.Color(def.accent), c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i), y = heightAt(x, z); pos.setY(i, y);
@@ -44,10 +45,10 @@ export function buildWorld(def, seed = def.num) {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); geo.computeVertexNormals();
   const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: def.kind === 'station' ? 0.6 : 0 }));
   ground.receiveShadow = true; scene.add(ground);
-  if (def.kind === 'station') { const grid = new THREE.GridHelper(size, 60, 0xff3b5c, 0x3a3f4a); grid.position.y = 0.02; grid.material.opacity = 0.35; grid.material.transparent = true; scene.add(grid); }
+  if (def.kind === 'station' || def.kind === 'neon') { const grid = new THREE.GridHelper(size, 60, 0xff3b5c, 0x3a3f4a); grid.position.y = 0.02; grid.material.opacity = 0.35; grid.material.transparent = true; scene.add(grid); }
 
   // ---- sky, light, fog ----
-  const sky = new THREE.Color(def.sky), dark = ['lava', 'station', 'swamp', 'crystal', 'scrap'].includes(def.kind);
+  const sky = new THREE.Color(def.sky), dark = DARK.includes(def.kind);
   scene.background = sky.clone();
   scene.fog = new THREE.Fog(sky, def.kind === 'swamp' ? 25 : 60, def.kind === 'swamp' ? 120 : 230);
   scene.add(new THREE.HemisphereLight(dark ? 0xaabbee : 0xffffff, def.ground, dark ? 2.0 : 1.4));
@@ -65,7 +66,7 @@ export function buildWorld(def, seed = def.num) {
   const rng = mulberry(seed * 977);
   const free = (x, z, r = 6) => Math.hypot(x, z) < R - 4 && flat(x, z) < 0.25 && Math.hypot(x - LAYOUT.camp.x, z - LAYOUT.camp.z) > 20 + r;
   const place = (mesh, x, z, block = 0) => { mesh.position.set(x, heightAt(x, z), z); mesh.rotation.y = rng() * Math.PI * 2; mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); props.add(mesh); if (block) blockers.push({ x, z, r: block }); return mesh; };
-  const N = { desert: 70, ice: 70, forest: 90, lava: 70, cloud: 50, scrap: 80, ocean: 50, crystal: 80, swamp: 80, station: 50 }[def.kind] ?? 60;
+  const N = { desert: 70, ice: 70, forest: 90, lava: 70, cloud: 50, scrap: 80, ocean: 50, crystal: 80, swamp: 80, station: 50, canyon: 55, mushroom: 80, moon: 60, jungle: 110, ruins: 60, neon: 60 }[def.kind] ?? 60;
   for (let i = 0, tries = 0; i < N && tries < 2000; tries++) {
     const x = (rng() * 2 - 1) * R, z = (rng() * 2 - 1) * R; if (!free(x, z)) continue; i++;
     const s = 0.7 + rng() * 1.1, p = PROP[def.kind]?.(def, s, rng);
@@ -173,9 +174,55 @@ export const PROP = {
     for (let i = 0; i < 3; i++) { const b = add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.15, 2.5, 4), std(0x2f2a20)), 0, h * (0.5 + i * 0.15), 0); b.rotation.z = 1 + rng(); b.rotation.y = rng() * 6; }
     return { mesh: g, block: 1 };
   },
+  canyon(def, s, rng) {
+    const g = G(), h = 6 + rng() * 14, w = 3 + rng() * 4; const m = std(new THREE.Color(def.ground).offsetHSL(0, 0, (rng() - 0.5) * 0.12));
+    for (let i = 0; i < 4; i++) add(g, new THREE.Mesh(new THREE.CylinderGeometry(w * (1 - i * 0.12), w * (1.05 - i * 0.12), h / 4, 7), m), 0, h / 8 + i * h / 4, 0).rotation.y = i;
+    add(g, new THREE.Mesh(new THREE.CylinderGeometry(w * 0.7, w * 0.6, 0.6, 7), std(def.accent)), 0, h + 0.3, 0);
+    return { mesh: g, block: w };
+  },
+  mushroom(def, s, rng) {
+    const g = G(), h = 2 + rng() * 9, r = 1 + h * 0.35, col = [0xff7ad8, 0x7ad8ff, 0xb6ff6a][Math.floor(rng() * 3)];
+    add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.25 + h * 0.04, 0.35 + h * 0.06, h, 8), std(0xeee6dd)), 0, h / 2, 0);
+    add(g, new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.5, flatShading: true })), 0, h - 0.2, 0);
+    return { mesh: g, block: 0.6 + h * 0.05 };
+  },
+  moon(def, s, rng) {
+    if (rng() < 0.5) { const g = G(), r = 3 + rng() * 5; const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.8, 6, 18), std(new THREE.Color(def.ground).offsetHSL(0, 0, -0.08))); ring.rotation.x = Math.PI / 2; ring.scale.z = 0.6; ring.position.y = 0.1; g.add(ring); return { mesh: g, block: 0 }; }
+    const rock = makeAsteroid(1 + rng() * 2.5); rock.material = std(new THREE.Color(def.ground).offsetHSL(0, 0, -0.15)); return { mesh: rock, block: 1.6 };
+  },
+  jungle(def, s, rng) {
+    const g = G(), h = 7 + rng() * 10; add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.7, h, 6), std(0x4a3a24)), 0, h / 2, 0);
+    for (let i = 0; i < 7; i++) { const l = add(g, new THREE.Mesh(new THREE.ConeGeometry(0.9, 4, 4), std(new THREE.Color(def.ground).offsetHSL(rng() * 0.04, 0.1, 0.08))), Math.cos(i) * 1.6, h - 0.5, Math.sin(i) * 1.6); l.rotation.z = Math.cos(i) * 1.1; l.rotation.x = Math.sin(i) * 1.1; }
+    if (rng() < 0.4) add(g, new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), glow(def.accent, 1.5)), 0.6, h - 1.4, 0.4);
+    return { mesh: g, block: 0.9 };
+  },
+  ruins(def, s, rng) {
+    const g = G(), m = std(new THREE.Color(def.ground).offsetHSL(0, -0.05, 0.08));
+    if (rng() < 0.5) { const h = 3 + rng() * 6; add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.8, h, 10), m), 0, h / 2, 0); add(g, new THREE.Mesh(new THREE.BoxGeometry(2, 0.5, 2), m), 0, h + 0.25, 0); if (rng() < 0.5) add(g, new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.05), glow(def.accent, 1.6)), 0, h * 0.6, 0.82); return { mesh: g, block: 1 }; }
+    for (let i = 0; i < 3; i++) { const b = add(g, new THREE.Mesh(new THREE.BoxGeometry(2 + rng() * 2, 0.8, 1.2), m), (rng() - 0.5) * 3, 0.4 + i * 0.1, (rng() - 0.5) * 3); b.rotation.y = rng() * 3; }
+    return { mesh: g, block: 2 };
+  },
+  neon(def, s, rng) {
+    const g = G(), h = 6 + rng() * 16, w = 2 + rng() * 3;
+    add(g, new THREE.Mesh(new THREE.BoxGeometry(w, h, w), std(0x1a1828, { metalness: 0.7, roughness: 0.3 })), 0, h / 2, 0);
+    for (let y = 2; y < h; y += 2.5) add(g, new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, 0.25, w + 0.05), glow(rng() < 0.5 ? def.accent : 0xff2ad0, 1.8)), 0, y, 0);
+    return { mesh: g, block: w * 0.75 };
+  },
   station(def, s, rng) {
     const g = G();
     if (rng() < 0.5) { add(g, new THREE.Mesh(new THREE.BoxGeometry(3, 3 + rng() * 4, 3), std(0x2a2d36, { metalness: 0.7 })), 0, 2.5, 0); add(g, new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.3, 3.1), glow(0xff3b5c, 1.8)), 0, 1.2, 0); return { mesh: g, block: 2.3 }; }
     const p = add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 10, 8), std(0x4a4f5a, { metalness: 0.7 })), 0, 1, 0); p.rotation.z = Math.PI / 2; return { mesh: g, block: 1.5 };
   },
 };
+
+/** Energy generator pylon that powers the boss arena's shield (sector 2 and 3). */
+export function makeGenerator(color) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.7, 0.8, 8), std(0x3a404c, { metalness: 0.6 })); base.position.y = 0.4; g.add(base);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 4, 8), std(0x5a6070, { metalness: 0.6 })); col.position.y = 2.8; g.add(col);
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.9), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 2 })); core.position.y = 5.4; core.name = 'core'; g.add(core);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 30, 6, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })); beam.position.y = 20; beam.name = 'beam'; g.add(beam);
+  const light = new THREE.PointLight(color, 20, 18); light.position.y = 5.4; light.name = 'light'; g.add(light);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}

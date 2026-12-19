@@ -1,8 +1,8 @@
 // Planet mode: walk around a planet, fight the Nul-Legion, open chests,
 // crack the code gate and beat the boss to win the planet's Tal-Krystal.
 import * as THREE from 'three';
-import { buildWorld, LAYOUT, R } from './world.js';
-import { enemiesFor, bossFor, planetById, STORY_LINES } from './data.js';
+import { buildWorld, LAYOUT, R, makeGenerator } from './world.js';
+import { enemiesFor, bossFor, eliteOf, planetById, STORY_LINES } from './data.js';
 import { runBattle } from './battle.js';
 import { makeKadet, makeEnemy } from '../shared/three/characters.js';
 import { makeRobot, tickRobot, makeBurst } from '../shared/three/models.js';
@@ -15,10 +15,11 @@ import { sfx } from '../shared/ui/sound.js';
 export function createPlanet(ctx) {
   const { input, kadet, G, panel, stats } = ctx;
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 900);
-  let W = null, def = null, hero = null, robot = null, foes = [], chests = [], boss = null, scout = null, active = false, busy = false;
+  let W = null, def = null, hero = null, robot = null, foes = [], chests = [], boss = null, scout = null, active = false, busy = false, gens = [];
   const heroPos = new THREE.Vector3(), cam = { yaw: Math.PI, pitch: 0.42, dist: 11 }, fxs = [];
   let heroYaw = Math.PI, respawnTimers = [], battleCam = null, redFlash = 0;
-  const PS = () => G.planets[def.id] || (G.planets[def.id] = { gate: false, chests: [], quest: 0, qn: 0, boss: false });
+  const PS = () => { const s = G.planets[def.id] || (G.planets[def.id] = { gate: false, chests: [], quest: 0, qn: 0, boss: false }); s.gens = s.gens || []; return s; };
+  const gensLeft = () => (def.sector >= 2 ? gens.filter((g) => !g.off).length : 0);
 
   // ------------------------------------------------------------------ setup
   function enter(id) {
@@ -41,6 +42,15 @@ export function createPlanet(ctx) {
       chests.push({ m: c, i, open: PS().chests.includes(i) }); if (PS().chests.includes(i)) c.getObjectByName('lid').rotation.x = -1.6;
     }
     if (PS().gate) W.field.visible = false;
+    // sector 2 and 3: three generators power the energy gate and must be shut down first
+    gens = [];
+    if (def.sector >= 2) for (let i = 0; i < 3; i++) {
+      const a = -Math.PI / 2 + (i - 1) * 1.15, rr = 55 + i * 6; let x = Math.cos(a + Math.PI) * rr * 0.9 * (i === 1 ? 0 : 1) + (i === 1 ? 0 : 0), z = 0;
+      x = [-62, 0, 62][i]; z = [5, 28, -22][i];
+      const m = makeGenerator(def.accent); m.position.set(x, W.heightAt(x, z), z); W.scene.add(m);
+      const off = PS().gens.includes(i); gens.push({ m, i, off }); if (off) setGenOff(gens[i]);
+      W.blockers.push({ x, z, r: 1.8 });
+    }
     if (!PS().boss) {
       const b = bossFor(def), m = makeEnemy({ shape: b.shape, color: b.color, body: b.body, scale: 2.4, boss: true });
       m.root.position.set(LAYOUT.arena.x, W.heightAt(LAYOUT.arena.x, LAYOUT.arena.z), LAYOUT.arena.z); W.scene.add(m.root); boss = { d: b, M: m };
@@ -55,7 +65,8 @@ export function createPlanet(ctx) {
     let x, z, n = 0;
     do { x = (rng() * 2 - 1) * (R - 12); z = LAYOUT.gateZ + 8 + rng() * (LAYOUT.pad.z - LAYOUT.gateZ - 26); n++; }
     while ((Math.hypot(x - LAYOUT.camp.x, z - LAYOUT.camp.z) < 30 || Math.hypot(x - heroPos.x, z - heroPos.z) < 25 || W.blockers.some((b) => Math.hypot(b.x - x, b.z - z) < b.r + 1.5)) && n < 300);
-    const d = types[Math.floor(rng() * 3)], M = makeEnemy({ shape: d.shape, color: d.color, body: d.body, scale: d.shape === 'brute' ? 1 : 1.25 });
+    let d = types[Math.floor(rng() * 3)]; if (def.sector === 3 && rng() < 0.25) d = eliteOf(d);
+    const M = makeEnemy({ shape: d.shape, color: d.color, body: d.body, scale: (d.shape === 'brute' ? 1 : 1.25) * (d.elite ? 1.2 : 1), boss: !!d.elite });
     M.root.position.set(x, W.heightAt(x, z), z); W.scene.add(M.root);
     foes.push({ d, M, home: new THREE.Vector3(x, 0, z), target: new THREE.Vector3(x, 0, z), wait: rng() * 3, stun: 0 });
   }
@@ -78,9 +89,23 @@ export function createPlanet(ctx) {
     opts.push({ d: d({ x: LAYOUT.camp.x + 4, z: LAYOUT.camp.z - 4 }), text: '💚 Med-station (fuldt HP)', act: heal, r: 4 });
     opts.push({ d: d({ x: LAYOUT.camp.x + 8, z: LAYOUT.camp.z + 8 }), text: '🛒 Købmand Mønt', act: () => ctx.openShop(), r: 4.5 });
     opts.push({ d: d(scout.root.position), text: `💬 Spejder Vega${questText() ? ' (mission)' : ''}`, act: talkScout, r: 3.5 });
-    if (!PS().gate) opts.push({ d: Math.abs(hp.z - LAYOUT.gateZ) + Math.max(0, Math.abs(hp.x) - 8), text: '🔐 Knæk koden til energiporten', act: crackGate, r: 7 });
+    if (!PS().gate) opts.push({ d: Math.abs(hp.z - LAYOUT.gateZ) + Math.max(0, Math.abs(hp.x) - 8), text: gensLeft() ? `🔒 Porten får strøm fra ${gensLeft()} generator${gensLeft() > 1 ? 'er' : ''}. Sluk dem først!` : '🔐 Knæk koden til energiporten', act: gensLeft() ? null : crackGate, r: 7 });
+    for (const g of gens) if (!g.off) opts.push({ d: d(g.m.position), text: '⚡ Sluk generatoren (2 opgaver)', act: () => shutGen(g), r: 4.5 });
     for (const c of chests) if (!c.open) opts.push({ d: d(c.m.position), text: '📦 Åbn kassen (kodelås)', act: () => openChest(c), r: 3 });
     return opts.filter((o) => o.d < o.r).sort((a, b) => a.d - b.d)[0] || null;
+  }
+  function setGenOff(g) { g.off = true; g.m.getObjectByName('beam').visible = false; g.m.getObjectByName('light').intensity = 0; const c = g.m.getObjectByName('core'); c.material = c.material.clone(); c.material.emissiveIntensity = 0.1; c.material.color.set(0x333333); }
+  async function shutGen(g) {
+    await lock(async () => {
+      let ok = 0;
+      for (let tries = 0; ok < 2 && tries < 8; tries++) {
+        toast(`⚡ Generator: opgave ${ok + 1}/2`, 'var(--holo)');
+        const p = makeProblem({ grade: kadet.grade, difficulty: 'medium', topic: kadet.grade >= 5 ? def.topics5 : def.focus, stats: kadet.mathStats });
+        const res = await ask(p); if (res.cancelled) return;
+        kadetAnswer(kadet, p, res.ok); if (res.ok) ok++;
+      }
+      if (ok >= 2) { setGenOff(g); PS().gens.push(g.i); sfx('boom'); fxs.push(makeBurst(W.scene, g.m.position.clone().add(new THREE.Vector3(0, 5, 0)), def.accent, 30)); toast(gensLeft() ? `Generatoren er slukket! ${gensLeft()} tilbage.` : '⚡ Alle generatorer er slukket! Nu kan du knække porten.', 'var(--good)'); ctx.save(); }
+    });
   }
   const ask = (p) => panel.ask(p, { mode: kadet.answerMode === 'type' ? 'type' : 'choose' });
   const mode = () => (kadet.answerMode === 'type' ? 'type' : 'choose');
@@ -123,14 +148,14 @@ export function createPlanet(ctx) {
   async function crackGate() {
     await lock(async () => {
       const topic = kadet.grade <= 4 ? 'minus_missing' : 'ligning';
-      let ok = 0;
-      for (let tries = 0; ok < 3 && tries < 12; tries++) {
-        toast(`🔐 Kode ${ok + 1}/3`, 'var(--holo)');
+      let ok = 0; const need = def.sector === 3 ? 4 : 3;
+      for (let tries = 0; ok < need && tries < 14; tries++) {
+        toast(`🔐 Kode ${ok + 1}/${need}`, 'var(--holo)');
         const p = makeProblem({ grade: kadet.grade, difficulty: 'medium', topic, stats: kadet.mathStats });
         const res = await ask(p); if (res.cancelled) return;
         kadetAnswer(kadet, p, res.ok); if (res.ok) ok++;
       }
-      if (ok >= 3) { PS().gate = true; W.field.visible = false; sfx('boom'); toast('⚡ Energiporten slukker!', 'var(--good)'); ctx.save(); }
+      if (ok >= need) { PS().gate = true; W.field.visible = false; sfx('boom'); toast('⚡ Energiporten slukker!', 'var(--good)'); ctx.save(); }
     });
   }
 
@@ -155,7 +180,7 @@ export function createPlanet(ctx) {
         const b = new THREE.Mesh(new THREE.SphereGeometry(power ? 0.45 : 0.25, 8, 6), new THREE.MeshBasicMaterial({ color: power ? 0xb98cff : kadetColor(kadet) })); b.position.copy(from); W.scene.add(b);
         let t = 0; fxs.push({ update(dt) { t += dt * 5; b.position.lerpVectors(from, to, Math.min(1, t)); if (t >= 1) { W.scene.remove(b); return false; } return true; } });
       }
-      const res = await runBattle(d, { kadet, G, panel, stats, fx, focus: isBoss ? d.focus : def.focus });
+      const res = await runBattle(d, { kadet, G, panel, stats, fx, focus: isBoss ? d.focus : def.focus, topics5: def.topics5 });
       battleCam = null;
       if (res === 'win') {
         fxs.push(makeBurst(W.scene, M.root.position.clone().add(new THREE.Vector3(0, 1, 0)), d.color, 40)); sfx('boom');
@@ -224,6 +249,7 @@ export function createPlanet(ctx) {
       f.M.animate(dt, speed / 5);
     }
     for (let i = respawnTimers.length - 1; i >= 0; i--) { respawnTimers[i] -= dt; if (respawnTimers[i] <= 0) { respawnTimers.splice(i, 1); spawnFoe(); } }
+    for (const g of gens) if (!g.off) { const c = g.m.getObjectByName('core'); c.rotation.y += dt * 2; c.position.y = 5.4 + Math.sin(t * 2 + g.i) * 0.3; }
     if (boss) { boss.M.animate(dt, 0.2); const p = boss.M.root.position; boss.M.root.rotation.y = Math.atan2(heroPos.x - p.x, heroPos.z - p.z); if (!busy && Math.hypot(p.x - heroPos.x, p.z - heroPos.z) < 9) fight(boss, true); }
     // world animation
     W.field.material.opacity = 0.35 + Math.sin(t * 3) * 0.12;
@@ -239,13 +265,18 @@ export function createPlanet(ctx) {
     if (battleCam) { camera.position.lerp(battleCam.pos, 1 - Math.exp(-dt * 4)); camera.lookAt(battleCam.look); }
     else {
       const want = new THREE.Vector3(heroPos.x + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist, heroPos.y + 1.6 + Math.sin(cam.pitch) * cam.dist, heroPos.z + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist);
+      // pull the camera in front of trees, rocks and crystals that would hide the hero
+      const dx = want.x - heroPos.x, dz = want.z - heroPos.z, len = Math.hypot(dx, dz) || 1; let tMin = 1;
+      for (const b of W.blockers) { if (b.r < 0.7) continue; const t = ((b.x - heroPos.x) * dx + (b.z - heroPos.z) * dz) / (len * len); if (t <= 0.05 || t >= 1) continue;
+        const px = heroPos.x + dx * t - b.x, pz = heroPos.z + dz * t - b.z; if (Math.hypot(px, pz) < b.r + 0.8) tMin = Math.min(tMin, Math.max(0.3, t - (b.r + 1) / len)); }
+      if (tMin < 1) { want.x = heroPos.x + dx * tMin; want.z = heroPos.z + dz * tMin; want.y = heroPos.y + 1.6 + (want.y - heroPos.y - 1.6) * tMin + (1 - tMin) * 2.5; }
       want.y = Math.max(want.y, W.heightAt(want.x, want.z) + 1.2);
       camera.position.lerp(want, 1 - Math.exp(-dt * 8)); camera.lookAt(heroPos.x, heroPos.y + 1.8, heroPos.z);
     }
     redFlash = Math.max(0, redFlash - dt * 2.5); ctx.setFlash(redFlash);
     // prompt
     const n = busy ? null : nearest(); ctx.onPrompt(n ? { text: n.text, act: n.act } : null);
-    if (n && input.pressed('KeyE')) n.act();
+    if (n && input.pressed('KeyE')) n.act?.();
   }
   function collide() {
     const r = Math.hypot(heroPos.x, heroPos.z); if (r > R) heroPos.multiplyScalar(R / r);

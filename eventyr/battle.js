@@ -73,7 +73,8 @@ export async function runBattle(enemy, ctx) {
     if (a === 'flee') { result = 'flee'; break; }
     if (a === 'med') { const st = ctx.stats(); G.medkits--; const h = Math.round(st.maxHp / 2); G.hp = Math.min(st.maxHp, G.hp + h); log = `🧪 Du får ${h} HP.`; pop(`+${h}`, 'var(--good)'); sfx('hint'); continue; }
     const diff = a === 'power' ? 'hard' : a === 'guard' ? 'easy' : kadet.difficulty === 'easy' ? 'easy' : 'medium';
-    const p = makeProblem({ grade: kadet.grade, difficulty: diff, topic: enemy.boss || ctx.focus ? enemy.focus || ctx.focus : null, stats: kadet.mathStats });
+    const focus = kadet.grade >= 5 ? enemy.topics5 || ctx.topics5 : enemy.focus || ctx.focus;
+    const p = makeProblem({ grade: kadet.grade, difficulty: diff, topic: focus || null, stats: kadet.mathStats });
     const res = await panel.ask(p, { mode: kadet.answerMode === 'type' ? 'type' : 'choose' });
     if (res.cancelled) continue;
     streak = res.ok ? streak + 1 : 0;
@@ -100,7 +101,7 @@ export async function runBattle(enemy, ctx) {
       }
       if (enemy.phase2 && foe.hp <= 0 && !foe.phase2Done) {
         foe.phase2Done = true; foe.hp = Math.round(foe.maxHp * 0.4); foe.shield = true; foe.combo = 0; foe.needCombo = 3; foe.shieldDone = false;
-        log = '😈 “Troede du, det var slut?!” Kejseren rejser sig igen med et skjold. 3 rigtige i træk!'; sfx('rankup');
+        log = `😈 “Troede du, det var slut?!” ${foe.name} rejser sig igen med et skjold. 3 rigtige i træk!`; sfx('rankup');
       }
       if (foe.hp <= 0) { result = 'win'; break; }
     } else {

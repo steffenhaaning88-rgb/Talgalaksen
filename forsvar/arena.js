@@ -12,7 +12,7 @@ const glow = (color, i = 2) => new THREE.MeshStandardMaterial({ color: 0x111111,
 
 export function buildArena(def) {
   const scene = new THREE.Scene();
-  const dark = ['lava', 'station', 'swamp', 'crystal', 'scrap'].includes(def.kind);
+  const dark = ['lava', 'station', 'swamp', 'crystal', 'scrap', 'mushroom', 'moon', 'neon'].includes(def.kind);
   const heightAt = (x, z) => { const d = Math.hypot(x, z); return d < ARENA_R ? 0 : (d - ARENA_R) * 0.6 + (fbm(x * 0.05, 0, z * 0.05, def.num) - 0.4) * 8; };
   // ground
   const geo = new THREE.PlaneGeometry(260, 260, 90, 90); geo.rotateX(-Math.PI / 2);

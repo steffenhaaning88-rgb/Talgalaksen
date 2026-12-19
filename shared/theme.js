@@ -8,7 +8,7 @@ export const STORY = {
   crawl: [
     'For længe siden, i en galakse fyldt med tal …',
     'Tal-Krystallerne driver alle hyperrumsmotorer i galaksen. Uden dem kan ingen rejse mellem stjernerne.',
-    'Nu har den onde KEJSER KAOS og hans Nul-Legion stjålet krystallerne og gemt dem på ti planeter.',
+    'Nu har den onde KEJSER KAOS og hans Nul-Legion stjålet krystallerne og gemt dem på tredive planeter i tre solsystemer.',
     'Kun en kadet fra Stjerneakademiet, der mestrer TAL-KRAFTEN, kan bringe dem tilbage …',
   ],
   villain: { name: 'Kejser Kaos', army: 'Nul-Legionen', soldiers: 'Nul-droner' },
@@ -83,3 +83,43 @@ export const SKINS = [
 ];
 /** The colour a kadet uses: their won skin, otherwise the class colour. */
 export const kadetColor = (k) => SKINS.find((s) => s.id === k.skin)?.color ?? CLASSES[k.cls]?.color ?? 0x4fc3ff;
+
+// ============================================================================ sektor 2 og 3
+/** The three star systems. Sector 3 needs the Warp-motor II from the ship workshop. */
+export const SECTORS = [
+  { n: 1, name: 'Kerne-systemet', sun: 0xffe9a0, corona: 0xffb340 },
+  { n: 2, name: 'Den Ydre Ring', sun: 0xcfe9ff, corona: 0x5fa8ff, ruler: 'Marskal Minus' },
+  { n: 3, name: 'Kejserens Rige', sun: 0xff7a5a, corona: 0xff2a3a, ruler: 'Kejser Kaos' },
+];
+// math focus for 5.–7. klasse on each planet (2.–4. klasse uses `focus`)
+const T5 = { sandor: ['negative', 'storetal'], frosthjem: ['storetal', 'decimal'], mosvang: ['ligning'], gloedekrater: ['decimal', 'storetal'], skyhavn: ['brok', 'procent'], rustringen: ['decimal', 'forhold'], dybhav: ['hierarki'], krystalia: ['ligning', 'potens'], moerkemyr: ['statistik', 'hierarki'], kaos: ['ligning', 'procent', 'brok'] };
+PLANETS.forEach((p) => { p.sector = 1; p.topics5 = T5[p.id]; });
+const P = (num, id, name, sub, kind, sky, ground, accent, focus, topics5, boss) => ({ id, num, name, sub, kind, sky, ground, accent, focus, topics5, boss, sector: num <= 20 ? 2 : 3 });
+PLANETS.push(
+  P(11, 'roedkloeft', 'Rødkløft', 'Røde kløfter og høje klippetårne', 'canyon', 0xf0a070, 0xb4502e, 0xffd27a, 'tables', ['geometri'], 'Kløftkongen'),
+  P(12, 'svampeskov', 'Svampeskoven', 'Kæmpesvampe der lyser i mørket', 'mushroom', 0x3a2a5a, 0x5a4a7a, 0xff7ad8, 'minus_missing', ['brok'], 'Sporedronningen'),
+  P(13, 'lunaris', 'Lunaris', 'Grå måne med kratere og lav tyngdekraft', 'moon', 0x10121c, 0x9a9aa6, 0x9fdcff, 'mult_div', ['negative', 'potens'], 'Kraterkolossen'),
+  P(14, 'junglia', 'Junglia', 'Damplignende jungle med lianer', 'jungle', 0x8fd0a0, 0x2f6a3a, 0xffe14a, 'div_half_double', ['procent'], 'Lianemonsteret'),
+  P(15, 'glasdyner', 'Glasdynerne', 'Ørken af blåt glas-sand', 'desert', 0xa8e6e6, 0x7fc4c4, 0x2fd0ff, 'seq_decimal', ['decimal', 'statistik'], 'Glasormen'),
+  P(16, 'stormhjul', 'Stormhjulet', 'Platforme over en gas-kæmpe', 'cloud', 0xffb27a, 0xf2e2ff, 0xff8a3d, 'order_ops', ['hierarki', 'forhold'], 'Lynfyrsten'),
+  P(17, 'ruinia', 'Ruinia', 'Ruiner fra en glemt tal-civilisation', 'ruins', 0xd8c89a, 0xa89a6a, 0x5fd4ff, 'equations', ['ligning'], 'Den Glemte Vogter'),
+  P(18, 'frostspejl', 'Frostspejlet', 'Is så klar som spejle', 'ice', 0xc8c0ff, 0xe8e4ff, 0xb98cff, 'tables', ['potens', 'geometri'], 'Spejlheksen'),
+  P(19, 'neonby', 'Neonby', 'En by af lys og robotter', 'neon', 0x140a2a, 0x2a2440, 0x00f0ff, 'mult_div', ['storetal', 'procent'], 'Robotborgmesteren'),
+  P(20, 'marskalbasen', 'Marskal-basen', 'Den Ydre Rings hovedkvarter', 'station', 0x0a0f1a, 0x2a3040, 0x5fa8ff, 'equations', ['ligning', 'brok', 'statistik'], 'Marskal Minus'),
+  P(21, 'askeland', 'Askeland', 'Grå aske og glødende revner', 'lava', 0x3a3030, 0x4a4444, 0xff3a1a, 'order_ops', ['negative', 'hierarki'], 'Askedragen'),
+  P(22, 'violmyr', 'Violmyren', 'Lilla tåge over boblende myr', 'swamp', 0x2a1a3a, 0x3a2a4a, 0xd06aff, 'seq_decimal', ['decimal', 'forhold'], 'Tågeslangen'),
+  P(23, 'rubinkloeft', 'Rubinkløfterne', 'Røde krystaller så store som huse', 'crystal', 0x2a0a14, 0x6a1a2a, 0xff3a6a, 'equations', ['potens', 'ligning'], 'Rubinkæmpen'),
+  P(24, 'skrottaagen', 'Skrottågen', 'Et kæmpe skrotfelt i en rød tåge', 'scrap', 0x3a1a1a, 0x5a3a30, 0xff6a3a, 'mult_div', ['procent', 'storetal'], 'Skrotkolossen'),
+  P(25, 'dybkulde', 'Dybkulde', 'Den koldeste planet i galaksen', 'ice', 0x1a2a4a, 0xa8c8e8, 0x3a8aff, 'minus_missing', ['negative', 'statistik'], 'Iskejserinden'),
+  P(26, 'skyggejungle', 'Skyggejunglen', 'En jungle hvor solen aldrig skinner', 'jungle', 0x1a2a1a, 0x1f3a22, 0x7aff5a, 'div_half_double', ['brok', 'geometri'], 'Skyggepanteren'),
+  P(27, 'blodmaane', 'Blodmånen', 'En rød måne fuld af kratere', 'moon', 0x1a0a0a, 0x8a5a5a, 0xff4a4a, 'tables', ['geometri', 'potens'], 'Månegeneralen'),
+  P(28, 'kaoscity', 'Kaos-City', 'Kejserens neon-hovedstad', 'neon', 0x1a0610, 0x2a1020, 0xff2a6a, 'order_ops', ['hierarki', 'procent'], 'Kaos-Klonen'),
+  P(29, 'tidsruiner', 'Tidsruinerne', 'Ruiner hvor tiden står stille', 'ruins', 0x3a2a1a, 0x6a5a3a, 0xffcf4a, 'equations', ['ligning', 'forhold', 'statistik'], 'Portvogteren'),
+  P(30, 'kaostronen', 'Kaos-Tronen', 'Kejserens sidste fæstning', 'station', 0x050208, 0x1a1020, 0xff0040, 'equations', ['ligning', 'brok', 'procent', 'potens'], 'Kejser Kaos'),
+);
+PLANETS[9].sub = 'Kejserens forpost i Kerne-systemet';
+// a robot companion for every new planet
+const RN = ['Kløfty', 'Spore', 'Krater', 'Lian', 'Glimmer', 'Lyn', 'Runa', 'Spejl', 'Neon', 'Marske', 'Aske', 'Viol', 'Rubin', 'Skrotte', 'Kuldi', 'Skygge', 'Måne', 'Pixel', 'Tik-Tak', 'Zenit'];
+const SH = ['box', 'dome', 'disc', 'tall'], BO = ['atk', 'hp', 'def', 'gold', 'xp'];
+PLANETS.slice(10).forEach((p, i) => ROBOTS.push({ id: `r${p.num}`, name: RN[i], desc: `En robot-makker fra ${p.name}.`, body: [0xdfe7ef, 0x3a3f4a, 0xb4502e, 0x7fc4c4][i % 4], accent: p.accent, shape: SH[i % 4], bonus: BO[i % 5], planet: p.id }));
+export const sectorOf = (id) => PLANETS.find((p) => p.id === id)?.sector || 1;
